@@ -140,6 +140,10 @@ tag.
 
 ### Fixed
 
+- **A script parameter's list of values can be typed.** The field rebuilt its
+  text from the parsed list on every keystroke, so a comma or a space vanished
+  as soon as it was typed and a second value could only be pasted. It now keeps
+  what was typed and tidies the list when the field loses focus.
 - **Checks run at their configured interval.** The interval was measured from
   the arrival of the previous result instead of its dispatch, and the
   scheduler looks for due checks every 30 seconds, so every check ran about
