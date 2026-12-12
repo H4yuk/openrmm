@@ -258,7 +258,8 @@ description or note. An update entry lists the fields that changed in
 `changed`, never their values: script bodies, check settings and notes can hold
 credentials and stay on the object. Server alert rules keep their
 `alert_rule.*` entries. Each proposal from AI Chat or MCP is recorded when it
-is created, with the assistant as the actor (`ai:` and the user): `check`,
+is created, with the assistant as the actor (`ai:` and the user it acted for;
+over MCP, `ai:mcp:` and the credential's actor, as `job.propose` records it): `check`,
 `task`, `script`, `policy`, `patch.policy` and `script_variable` with
 `.propose`, `<kind>.edit.propose` for an edit proposal, and
 `device_operation.propose` for a proposed move or deletion of devices.

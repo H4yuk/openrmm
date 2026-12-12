@@ -135,6 +135,16 @@ it starts with and the same `full_access` flag, since a new account with no
 scopes starts with the entire fleet. `user.delete` keeps the removed account's
 username, because the account itself is gone.
 
+Configuration changes are recorded too: creating, editing and deleting checks,
+scheduled tasks, library scripts, clients and sites, creating and deleting
+policies, creating departments and changing a device's description or note
+(`check.create`, `task.update`, `script.delete`, `device.update` and so on). An
+edit lists the names of the fields that changed, never their values, because
+script bodies, check settings and notes can hold credentials. Every proposal
+from AI Chat or MCP is recorded when it is made, with the assistant as the
+actor, as `job.propose` is. A change the server refuses records nothing. The
+full list is in [04-api-reference](04-api-reference.md#audit).
+
 ### Retention
 
 Only the **machine-written** entries are ever purged: `job.automated`,

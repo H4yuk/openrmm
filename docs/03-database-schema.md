@@ -196,7 +196,10 @@ times the code was accepted). Migration 042 adds `guest_public_key`,
 ### `audit_log`
 Record of sensitive actions (actor, action, target, detail jsonb, created_at).
 Actions include `job.propose`, `job.approve`, `job.reject`, `job.result`,
-`remote.start`; every action the server records has a console label.
+`remote.start`, configuration changes (`check.create`, `task.update`,
+`script.delete`, …) and AI proposals (`check.propose`, …; see
+[04-api-reference](04-api-reference.md#audit)); every action the server records
+has a console label.
 
 Append-only in three layers (migration `012_audit_append_only`):
 
