@@ -112,6 +112,12 @@ agent returns a raw value/output; the server computes `passing`/`warning`/
 `failing`, stores a `check_result`, and raises or resolves the alert. Checks are
 **enabled on creation** by default.
 
+The interval runs from one dispatch to the next, not from the previous result:
+an agent that takes a few seconds to answer does not push the next run back.
+The scheduler looks for due checks every 30 seconds, so an interval that is a
+multiple of 30 seconds runs exactly on time and any other interval runs on the
+first pass after it (a 45-second check every 60 seconds), never earlier.
+
 ### A dispatch is tracked, not fired and forgotten
 
 Each `run_check` becomes a row in `check_executions` with a deadline of
