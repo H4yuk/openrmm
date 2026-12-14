@@ -124,7 +124,7 @@ function RebootStatusBadge({ device }) {
   const view = rebootPresentation(device);
   const label = view.lastKnown ? 'reboot.lastKnownRequired' : 'reboot.state.' + view.state;
   const tooltip = [device.reboot_reason, device.reboot_checked_at ? t('reboot.checked', { when: timeAgo(device.reboot_checked_at) }) : t('reboot.neverChecked')].filter(Boolean).join(' · ');
-  return <span title={tooltip} className={cx('inline-flex rounded-md border px-2 py-0.5 text-[11px]', view.state === 'required' ? 'text-warn border-warn/25 bg-warnsoft' : view.state === 'not_required' ? 'text-ok border-ok/25 bg-oksoft' : 'text-faint border-line bg-elevated')}>{t(label)}</span>;
+  return <span title={tooltip} className={cx('inline-flex rounded-md border px-2 py-0.5 text-[11px]', view.state === 'required' ? 'text-warn border-warn/25 bg-warnsoft' : view.state === 'not_required' ? 'text-ok border-ok/25 bg-oksoft' : 'text-faint border-line bg-raised')}>{t(label)}</span>;
 }
 
 function RebootDetails({ device }) {
@@ -345,7 +345,7 @@ function DevicesScreen({ navigate }) {
                 {shows('site') && <td className="px-3 py-3 hidden md:table-cell text-[12.5px] text-muted">{siteName(d.site_id)}</td>}
                 {shows('department') && <td className="px-3 py-3 hidden md:table-cell text-[12.5px] text-muted truncate max-w-[180px]">{departmentName(d.group_id)}</td>}
                 {shows('tags') && <td className="px-3 py-3 hidden lg:table-cell">
-                  <div className="flex gap-1 flex-wrap max-w-[200px]">{d.tags.slice(0, 3).map((tag) => <span key={tag} className="rounded-md bg-elevated border border-line text-[10.5px] text-muted px-1.5 py-0.5">{tag}</span>)}</div>
+                  <div className="flex gap-1 flex-wrap max-w-[200px]">{d.tags.slice(0, 3).map((tag) => <span key={tag} className="rounded-md bg-raised border border-line text-[10.5px] text-muted px-1.5 py-0.5">{tag}</span>)}</div>
                 </td>}
                 {shows('last_boot') && <td className="px-3 py-3 hidden md:table-cell text-[12px] whitespace-nowrap"><LastBoot device={d} /></td>}
                 <td className="px-3 py-3"><StatusPill status={d.status} size="sm" /></td>
@@ -573,7 +573,7 @@ function BulkDeployModal({ open, onClose, devices, sites, clients, navigate }) {
               <div role="group" aria-label={t('deploy.source')} className="flex gap-1 p-0.5 bg-app rounded-lg border border-line2 w-fit">
                 {['text', 'library'].map((v) => (
                   <button key={v} type="button" aria-pressed={source === v} onClick={() => setSource(v)}
-                    className={cx('px-3 h-7 rounded-md text-[12px] font-medium transition', source === v ? 'bg-elevated text-ink shadow-sm' : 'text-muted hover:text-ink')}>{t('deploy.source.' + v)}</button>
+                    className={cx('px-3 h-7 rounded-md text-[12px] font-medium transition', source === v ? 'bg-raised text-ink shadow-sm' : 'text-muted hover:text-ink')}>{t('deploy.source.' + v)}</button>
                 ))}
               </div>
             )}
@@ -736,7 +736,7 @@ function DeviceDetail({ id, onClose, navigate, sites, clients }) {
         <>
           <div className="px-5 pt-4 pb-4 border-b border-line">
             <div className="flex items-start gap-3">
-              <div className="h-11 w-11 rounded-xl bg-elevated border border-line flex items-center justify-center text-muted shrink-0"><OsIcon os={d.os} size={22} /></div>
+              <div className="h-11 w-11 rounded-xl bg-raised border border-line flex items-center justify-center text-muted shrink-0"><OsIcon os={d.os} size={22} /></div>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2.5">
                   <h2 className="text-[17px] font-semibold text-ink tracking-tight truncate">{d.hostname}</h2>
@@ -1223,7 +1223,7 @@ function ThemeButton({ theme, onToggle, className }) {
   const label = theme === 'dark' ? t('app.lightMode') : t('app.darkMode');
   return (
     <button onClick={onToggle} title={label} aria-label={label}
-      className={cx('h-8 w-8 shrink-0 flex items-center justify-center rounded-lg border border-line2 bg-elevated text-muted hover:text-ink transition', className)}>
+      className={cx('h-8 w-8 shrink-0 flex items-center justify-center rounded-lg border border-line2 bg-raised text-muted hover:text-ink transition', className)}>
       <Icon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
     </button>
   );
@@ -1956,7 +1956,7 @@ function RemoteViewer({ deviceId, hostname, os, filesOnly, onClose, guest, theme
   };
   return (
     <div ref={viewerRef} className="fixed inset-0 z-[80] bg-black flex flex-col">
-      <div className="flex items-center gap-2 px-2 sm:px-4 min-h-11 bg-elevated border-b border-line shrink-0 overflow-x-auto scroll-area">
+      <div className="flex items-center gap-2 px-2 sm:px-4 min-h-11 bg-raised border-b border-line shrink-0 overflow-x-auto scroll-area">
         <Icon name={filesOnly ? 'devices' : 'remote'} size={15} className="text-muted" />
         <span className="text-[13px] font-semibold text-ink whitespace-nowrap">{filesOnly ? t('viewer.fileTransferOn', { host: hostname }) : hostname}</span>
         <span className={cx('text-[11px] px-2 py-0.5 rounded-md', statusCls)}>{tEnum('viewer.status', status)}</span>
@@ -2079,7 +2079,7 @@ function RemoteViewer({ deviceId, hostname, os, filesOnly, onClose, guest, theme
           <div ref={chatBoxRef} onScroll={(e) => { const el = e.currentTarget; chatStickRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 48; }} className="flex-1 overflow-y-auto p-3 space-y-2">
             {chat.length === 0 && <div className="text-[11.5px] text-faint">{isGuest ? t('guest.chatEmpty') : t('viewer.noMessages', { host: hostname })}</div>}
             {chat.map((m, i) => (
-              <div key={i} className={cx('text-[12px] max-w-[85%] rounded-lg px-2.5 py-1.5', m.from === 'self' ? 'ml-auto bg-brand text-white shadow-xs shadow-brand/20' : 'mr-auto bg-elevated text-ink border border-line2')}>
+              <div key={i} className={cx('text-[12px] max-w-[85%] rounded-lg px-2.5 py-1.5', m.from === 'self' ? 'ml-auto bg-brand text-white shadow-xs shadow-brand/20' : 'mr-auto bg-raised text-ink border border-line2')}>
                 <div className={cx('text-[10px] mb-0.5 font-semibold', m.from === 'self' ? 'text-white/75' : m.from === 'guest' ? 'text-warn' : m.from === 'tech' ? 'text-brandhi' : 'text-run')}>{chatLabel(m)}</div>{m.text}
               </div>
             ))}
@@ -2280,7 +2280,7 @@ function TerminalViewer({ deviceId, hostname, onClose }) {
   const statusCls = status === 'connected' ? 'bg-oksoft text-ok' : status === 'closed' ? 'bg-badsoft text-bad' : 'bg-warnsoft text-warn';
   return (
     <div className="fixed inset-0 z-[80] bg-[#0b0e14] flex flex-col">
-      <div className="flex items-center gap-2 px-2 sm:px-4 min-h-11 bg-elevated border-b border-line shrink-0 overflow-x-auto scroll-area">
+      <div className="flex items-center gap-2 px-2 sm:px-4 min-h-11 bg-raised border-b border-line shrink-0 overflow-x-auto scroll-area">
         <Icon name="terminal" size={15} className="text-muted" />
         <span className="text-[13px] font-semibold text-ink">{hostname}</span>
         <span className={cx('text-[11px] px-2 py-0.5 rounded-md', statusCls)}>{tEnum('viewer.status', status)}</span>
@@ -2744,7 +2744,7 @@ function RunScriptForm({ device, onCreated }) {
             : <div className="space-y-2" data-run="variables">
                 <div aria-label={t('vars.selected')} className="flex flex-wrap gap-1.5">{vars.length === 0
                   ? <span className="text-[12px] text-faint">{t('vars.noneSelected')}</span>
-                  : vars.map((name) => <span key={name} className="inline-flex items-center gap-1 rounded-md border border-line bg-elevated px-1.5 py-0.5 text-[11.5px]"><code>{name}</code><button type="button" aria-label={t('action.remove') + ': ' + name} onClick={() => setVars((v) => v.filter((x) => x !== name))} className="text-faint hover:text-ink">×</button></span>)}</div>
+                  : vars.map((name) => <span key={name} className="inline-flex items-center gap-1 rounded-md border border-line bg-raised px-1.5 py-0.5 text-[11.5px]"><code>{name}</code><button type="button" aria-label={t('action.remove') + ': ' + name} onClick={() => setVars((v) => v.filter((x) => x !== name))} className="text-faint hover:text-ink">×</button></span>)}</div>
                 <Combobox value="" onChange={(name) => name && setVars((v) => (v.includes(name) ? v : [...v, name]))} options={pickable} placeholder={t('run.addVariable')} />
               </div>}
         </Field>

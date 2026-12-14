@@ -67,6 +67,13 @@ tag.
   buttons as bright white squares, date and time pickers with a black icon on a
   dark field, and number spinners, open select lists and Firefox's scrollbars in
   their light look.
+- **Grey fills show on the light theme.** Cards and the elevated fill were the
+  same white there, so the active item of the sidebar and of the assistant's
+  list, loading skeletons, the disk usage track, pills without a border and the
+  hover of ghost buttons and clickable cards could not be seen. That fill is now
+  a light grey on the light theme, while buttons, menus, tooltips and anything
+  with a border of its own stay white; the scrollbar no longer turns charcoal
+  under the pointer. The dark theme looks as before.
 
 ## [0.14.0] - 2026-12-12
 

@@ -6,8 +6,8 @@ const PATCH_CLASS_STYLE = {
   critical: 'text-bad bg-badsoft border-bad/25',
   important: 'text-warn bg-warnsoft border-warn/25',
   moderate: 'text-warn bg-warnsoft border-warn/25',
-  optional: 'text-faint bg-elevated border-line2',
-  other: 'text-faint bg-elevated border-line2',
+  optional: 'text-faint bg-raised border-line2',
+  other: 'text-faint bg-raised border-line2',
 };
 function ClassBadge({ c }) {
   return <span className={cx('inline-flex items-center rounded-md border px-1.5 py-0.5 text-[10.5px] font-semibold uppercase tracking-wide', PATCH_CLASS_STYLE[c] || PATCH_CLASS_STYLE.other)}>{tEnum('patch.class', c)}</span>;
@@ -18,7 +18,7 @@ const COMPLIANCE_STYLE = {
   compliant: 'text-ok bg-oksoft border-ok/25',
   at_risk: 'text-warn bg-warnsoft border-warn/25',
   critical: 'text-bad bg-badsoft border-bad/25',
-  unknown: 'text-faint bg-elevated border-line2',
+  unknown: 'text-faint bg-raised border-line2',
 };
 // A single field of the wrong shape used to blank the whole screen: a policy
 // whose auto_approve arrived as "security" instead of ["security"] threw on
@@ -34,7 +34,7 @@ function asList(value) {
 // are. Approved stays approved through the install: a claimed or failed install
 // is not a reason to ask for the decision again. Label: t('patch.approval.<a>').
 const APPROVAL_STYLE = {
-  pending: 'text-faint bg-elevated border-line2',
+  pending: 'text-faint bg-raised border-line2',
   approved: 'text-ok bg-oksoft border-ok/25',
   declined: 'text-bad bg-badsoft border-bad/25',
   partial: 'text-warn bg-warnsoft border-warn/25',

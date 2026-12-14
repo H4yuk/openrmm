@@ -70,7 +70,7 @@ function Dropdown({ trigger, children, align = 'right', width = 'w-52' }) {
       <div onClick={() => { if (!open) locate(); setOpen((o) => !o); }}>{trigger}</div>
       {open && place && (
         <div style={{ position: 'fixed', top: place.top, bottom: place.bottom, left: place.left, right: place.right, maxHeight: place.maxHeight }}
-          className={cx('z-50 overflow-y-auto scroll-area rounded-xl border border-line2 bg-elevated shadow-2xl shadow-black/40 py-1 animate-scale-in', width)}
+          className={cx('z-50 overflow-y-auto scroll-area rounded-xl border border-line2 bg-raised shadow-2xl shadow-black/40 py-1 animate-scale-in', width)}
           onClick={() => setOpen(false)}>
           {children}
         </div>
@@ -314,7 +314,7 @@ function ActivityRow({ entry }) {
   const desc = detail.description || detail.message || detail.reason || detail.check || detail.host || detail.hostname || detail.name || '';
   return (
     <div className="flex items-start gap-3 px-2.5 py-2 rounded-lg hover:bg-elevated/40 transition">
-      <div className={cx('mt-0.5 h-6 w-6 rounded-lg bg-elevated border border-line flex items-center justify-center shrink-0', m.c)}><Icon name={m.icon} size={13} /></div>
+      <div className={cx('mt-0.5 h-6 w-6 rounded-lg bg-raised border border-line flex items-center justify-center shrink-0', m.c)}><Icon name={m.icon} size={13} /></div>
       <div className="min-w-0 flex-1">
         <div className="text-[12.5px] text-ink">
           <span className={cx('font-medium', ai && 'text-brandhi')}>{ai ? t('dash.widget.ai') : entry.actor}</span>

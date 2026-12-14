@@ -117,6 +117,102 @@ test('each theme declares its color-scheme for the native controls', () => {
   assert.match(css, /html\.light \{\s*color-scheme: light;\s*\}/, 'the light theme declares no color-scheme');
 });
 
+// The custom properties a theme's rules declare, by the rules' exact selector.
+const themeVars = (selector) => {
+  const vars = {};
+  postcss.parse(css).walkRules((rule) => {
+    if (rule.selector === selector) rule.walkDecls(/^--/, (decl) => { vars[decl.prop] = decl.value; });
+  });
+  return vars;
+};
+
+// The elevated step is a fill inside a card or panel (a hover, the active
+// item, a neutral pill, a skeleton, a track) and was also the surface of
+// menus, lists and tooltips. Cards and panels are white on the light theme,
+// where such a fill vanished: there it takes a grey step and a raised surface
+// stays white. On the dark theme the two remain the one colour they were.
+test('the light theme sets elevated fills apart from cards and keeps raised surfaces white', () => {
+  const dark = themeVars(':root');
+  const light = themeVars('html.light');
+  assert.equal(dark['--raised'], 'var(--elevated)', 'on the dark theme a raised surface must keep the elevated colour');
+  assert.notEqual(light['--elevated'], light['--card'], 'on the light theme an elevated fill is as white as a card');
+  assert.notEqual(light['--elevated'], light['--panel'], 'on the light theme an elevated fill is as white as a panel');
+  assert.equal(light['--raised'], light['--card'], 'on the light theme a raised surface must stay as white as a card');
+  assert.ok(generated('bg-raised'), 'bg-raised is not generated');
+});
+
+// A menu, a list or a tooltip floats over cards and panels: an elevated fill
+// would make it grey on the light theme, so it takes the raised colour.
+test('floating surfaces use the raised colour, not the elevated fill', () => {
+  const floating = (tokens) => tokens.some((t) => /^(?:absolute|fixed|z-\d+|shadow-(?:lg|xl|2xl))$/.test(t));
+  const lists = [...sources, html].flatMap((source) =>
+    [...source.matchAll(/["'`]([^"'`\n]*)["'`]/g)].map((m) => m[1].split(/\s+/).filter(Boolean)));
+  const offenders = lists.filter((tokens) => tokens.includes('bg-elevated') && floating(tokens));
+  assert.deepEqual(offenders.map((tokens) => tokens.join(' ')), [], 'a floating surface uses bg-elevated');
+  assert.ok(lists.filter((tokens) => tokens.includes('bg-raised') && floating(tokens)).length >= 3,
+    'expected the menu, the select list and the tooltip to use bg-raised');
+});
+
+// A button rests on the raised colour, white on the light theme as it always
+// was there; only an active or hovered one may take the grey elevated fill.
+test('buttons rest on the raised colour, not the elevated fill', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  assert.match(ui, /secondary: 'bg-raised /, 'the secondary (default) button should rest on bg-raised');
+  // The classes a <button> always carries: its className string, or the first
+  // string of its cx(...). Conditional ones (an active item) come later. An
+  // arrow function in an earlier attribute (onClick={() => ...}) does not end
+  // the tag.
+  const resting = sources.flatMap((source) =>
+    [...source.matchAll(/<button\b(?:=>|[^>])*?className=(?:"([^"]*)"|\{cx\('([^']*)')/g)].map((m) => m[1] ?? m[2]));
+  assert.ok(resting.length > 90, 'expected to read the console\'s buttons, got ' + resting.length);
+  assert.deepEqual(resting.filter((classes) => classes.split(/\s+/).includes('bg-elevated')), [],
+    'a button rests on bg-elevated, grey on the light theme');
+});
+
+// The grey elevated fill is for what nothing else sets apart on the light
+// theme's white cards. An element with a border all round (an icon box, a
+// chip, a bordered pill, a chat bubble) shows by it, and stays white there as
+// it always was, on the raised colour. A line on one side only, such as under
+// a fleet tree group row, is a divider and does not count.
+test('only fills without a border of their own use the elevated colour', () => {
+  // A border all round: a width with no side, or a border colour with no side
+  // width beside it (the width then sits in the cx(...) base string, as with
+  // the class maps of pills and badges).
+  const colour = /^border-(?:line2?|brand|brandhi|ok|warn|run|bad|ink|muted|faint|transparent|\[#[0-9a-f]+\])(?:\/[\d.]+)?$/;
+  const allRound = (tokens) => tokens.some((t) => /^border(?:-[248])?$/.test(t))
+    || (tokens.some((t) => colour.test(t)) && !tokens.some((t) => /^border-[trblxy](?:-[248])?$/.test(t)));
+  const strings = (code) => [...code.matchAll(/["'`]([^"'`\n]*)["'`]/g)].map((m) => m[1].split(/\s+/).filter(Boolean));
+  const lists = [...sources, html].flatMap(strings);
+  const elevated = lists.filter((tokens) => tokens.includes('bg-elevated'));
+  assert.ok(elevated.length >= 5, 'expected borderless fills (active items, pills, skeletons) on bg-elevated');
+  assert.deepEqual(elevated.filter(allRound).map((tokens) => tokens.join(' ')), [],
+    'a bordered element uses bg-elevated, grey on the light theme; use bg-raised');
+  // The same within one cx(...): a border in one string, the fill in another.
+  const calls = sources.flatMap((source) => [...source.matchAll(/\bcx\(/g)].map((m) => {
+    let depth = 0, i = m.index + 2;
+    do { depth += source[i] === '(' ? 1 : source[i] === ')' ? -1 : 0; i++; } while (depth > 0 && i < source.length);
+    return source.slice(m.index, i);
+  }));
+  assert.ok(calls.length > 100, 'expected to read the console\'s cx(...) calls');
+  const mixed = calls.filter((call) => {
+    const parts = strings(call);
+    return parts.some((tokens) => tokens.includes('bg-elevated')) && parts.some((tokens) => allRound(tokens) && !tokens.includes('bg-raised'));
+  });
+  assert.deepEqual(mixed, [], 'a cx(...) gives a bordered element the elevated fill');
+});
+
+// The scrollbar's hover colour was the dark theme's, fixed in the rule: on the
+// light theme the thumb went from light grey to charcoal under the pointer.
+test('the scrollbar takes its colours from the theme', () => {
+  postcss.parse(css).walkRules((rule) => {
+    if (!/::-webkit-scrollbar|\.scroll-area/.test(rule.selector)) return;
+    rule.walkDecls(/^(?:background|background-color|scrollbar-color)$/, (decl) => {
+      assert.doesNotMatch(decl.value, /#[0-9a-f]{3,8}\b|rgba?\(/i, `"${rule.selector}" fixes a colour: ${decl.value}`);
+    });
+  });
+  assert.ok(themeVars(':root')['--thumbhover'] && themeVars('html.light')['--thumbhover'], 'each theme needs its own --thumbhover');
+});
+
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no
 // specificity; the console keeps Tailwind 3's rule for every stack it uses.
 test('every space-y and divide class in use keeps Tailwind 3 semantics', () => {

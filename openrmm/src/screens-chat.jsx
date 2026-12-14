@@ -249,7 +249,7 @@ function ChatMessage({ m, navigate }) {
   if (m.role === 'user') {
     return (
       <div className="flex justify-end animate-fade-in">
-        <div className="max-w-[80%] rounded-2xl rounded-br-md bg-elevated border border-line2 px-3.5 py-2.5 text-[13.5px] text-ink">{m.content}</div>
+        <div className="max-w-[80%] rounded-2xl rounded-br-md bg-raised border border-line2 px-3.5 py-2.5 text-[13.5px] text-ink">{m.content}</div>
       </div>
     );
   }
@@ -313,7 +313,7 @@ function ToolStep({ m }) {
   const [open, setOpen] = useState(false);
   return (
     <div className="flex items-start gap-3 animate-fade-in">
-      <div className="h-7 w-7 rounded-lg bg-elevated border border-line flex items-center justify-center text-faint shrink-0 mt-0.5"><Icon name="wrench" size={13} /></div>
+      <div className="h-7 w-7 rounded-lg bg-raised border border-line flex items-center justify-center text-faint shrink-0 mt-0.5"><Icon name="wrench" size={13} /></div>
       <div className="min-w-0 flex-1">
         <button onClick={() => setOpen((o) => !o)} className="inline-flex items-center gap-2 rounded-lg border border-line bg-card hover:border-line2 hover:bg-elevated/50 transition px-2.5 py-1.5 text-[12px] text-muted">
           <span className="text-faint mono text-[11px]">{m.name || 'tool'}</span>
