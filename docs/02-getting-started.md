@@ -200,6 +200,38 @@ inheritance and rewrites the entry list (SYSTEM and Administrators full control,
 Users read and execute) on every run, which is also what repairs an endpoint
 installed by an older installer.
 
+### Full Disk Access on macOS (MDM)
+
+Scripts that read Mail, Messages, Safari or Time Machine data, or other users'
+`Library` folders, need Full Disk Access. macOS charges a launchd daemon's child
+processes to the daemon, so one grant to the agent covers every script it runs.
+An MDM (Intune, Jamf, Kandji, Mosyle and others) can give that grant with a
+Privacy Preferences Policy Control payload:
+
+| Key | Value |
+|---|---|
+| Service | `SystemPolicyAllFiles` |
+| `Identifier` | `/usr/local/libexec/openrmm/rmm-agent` |
+| `IdentifierType` | `path` |
+| `CodeRequirement` | `identifier "io.openrmm.agent"` |
+| `Authorization` | `Allow` |
+
+Release builds sign both macOS agents under the identifier `io.openrmm.agent`
+(`scripts/sign-macos-agent.sh`). The requirement therefore holds across
+self-updates, where pinning a build's `cdhash` would not. When the release is
+signed with a persistent identity, a stricter requirement can name it as well.
+Read it from an installed agent with
+`codesign -d -r- /usr/local/libexec/openrmm/rmm-agent`.
+
+Agents from earlier releases carry no such identifier. The Intel agent is
+unsigned, and macOS applies an MDM grant only to signed code. The Apple Silicon
+agent is signed ad hoc as `a.out`, an identifier every Go binary shares, so a
+grant that names it trusts whatever sits at that path. Builds of your own get
+the identifier from `make agent-dist-darwin`, which needs a Mac. Grants made by
+an MDM are not listed under System Settings > Privacy & Security. To check one,
+run a script on the Mac:
+`ls "/Library/Application Support/com.apple.TCC/" >/dev/null && echo yes`.
+
 ## Removing an agent
 
 Run [`uninstall.sh`](../deploy/public/uninstall.sh) (Linux/macOS, served at

@@ -6,6 +6,20 @@ tag.
 
 ## [Unreleased]
 
+### Added
+
+- **The macOS agents are signed as `io.openrmm.agent`, so an MDM can grant them
+  Full Disk Access.** Go's linker left the Intel agent unsigned and signed the
+  Apple Silicon one ad hoc as `a.out`, an identifier every Go binary shares.
+  macOS applies an MDM privacy grant only to signed code, named by a requirement
+  the code must still meet after it updates. The release now builds both macOS
+  agents on the macOS runner and signs them under `io.openrmm.agent`, with the
+  repository's signing identity when it has one
+  (`scripts/sign-macos-agent.sh`, `make agent-dist-darwin`). A profile can
+  then grant `SystemPolicyAllFiles` to `/usr/local/libexec/openrmm/rmm-agent`
+  with `identifier "io.openrmm.agent"`; see "Full Disk Access on macOS (MDM)"
+  in `docs/02-getting-started.md`.
+
 ### Fixed
 
 - **Patches > Compliance keeps each hostname on one line.** When the table was

@@ -1,4 +1,4 @@
-.PHONY: build server agent signer icons run vet tidy test security-check clean dist-clean checksums require-release-config agent-all remote-all remote-all-darwin remote-dist remote-dist-darwin agent-dist sign-dist agent-dist-signed remote-dist-signed dist-signed notices
+.PHONY: build server agent signer icons run vet tidy test security-check clean dist-clean checksums require-release-config agent-all remote-all remote-all-darwin remote-dist remote-dist-darwin agent-dist agent-dist-darwin sign-dist agent-dist-signed remote-dist-signed dist-signed notices
 
 # Go toolchain. Override if `go` isn't on PATH, e.g.:
 #   make remote-dist GO=$(ls -d $HOME/go/pkg/mod/golang.org/toolchain@*/bin/go | head -1)
@@ -88,6 +88,15 @@ agent-dist:
 	GOOS=darwin  GOARCH=amd64 CGO_ENABLED=0 $(GO) build $(AGENT_BUILD_FLAGS) -o deploy/public/rmm-agent-darwin-amd64       ./cmd/agent
 	GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 $(GO) build $(AGENT_BUILD_FLAGS) -o deploy/public/rmm-agent-darwin-arm64       ./cmd/agent
 
+# The macOS agents, signed under the identifier io.openrmm.agent so an MDM
+# profile can grant them Full Disk Access by a requirement that survives
+# updates (see docs/02-getting-started.md). Needs a Mac: codesign is Apple's.
+# Replaces the unsigned darwin agents agent-dist builds.
+agent-dist-darwin:
+	GOOS=darwin  GOARCH=amd64 CGO_ENABLED=0 $(GO) build $(AGENT_BUILD_FLAGS) -o deploy/public/rmm-agent-darwin-amd64       ./cmd/agent
+	GOOS=darwin  GOARCH=arm64 CGO_ENABLED=0 $(GO) build $(AGENT_BUILD_FLAGS) -o deploy/public/rmm-agent-darwin-arm64       ./cmd/agent
+	./scripts/sign-macos-agent.sh deploy/public/rmm-agent-darwin-amd64 deploy/public/rmm-agent-darwin-arm64
+
 sign-dist: require-release-config
 	@test -f deploy/public/SHA256SUMS || (echo "deploy/public/SHA256SUMS is required; run make checksums" && exit 1)
 	@set -e; files=""; for file in deploy/public/rmm-agent-* deploy/public/rmm-remote-*; do case "$$file" in *.sig) continue;; esac; test ! -f "$$file" || files="$$files $$file"; done; test -n "$$files"; ./bin/rmm-sign $$files deploy/public/SHA256SUMS
@@ -124,12 +133,13 @@ checksums:
 	@set -e; tmp=deploy/public/SHA256SUMS.new; : > "$$tmp"; for file in deploy/public/rmm-agent-* deploy/public/rmm-remote-*; do case "$$file" in *.sig) continue;; esac; if test -f "$$file"; then hash=$$(openssl dgst -sha256 "$$file" | cut -d ' ' -f 2); printf '%s  %s\n' "$$hash" "$${file##*/}" >> "$$tmp"; fi; done; test -s "$$tmp"; mv "$$tmp" deploy/public/SHA256SUMS
 
 # Builds every CGO-free target. On macOS it also includes both native
-# CoreGraphics sidecars; other hosts leave those to the native release job.
+# CoreGraphics sidecars and signs the macOS agents; other hosts leave those to
+# the native release job.
 dist-signed:
 	@$(MAKE) require-release-config
 	@$(MAKE) dist-clean
 	@$(MAKE) agent-dist remote-dist
-	@if test "$$(uname -s)" = Darwin; then $(MAKE) remote-dist-darwin; fi
+	@if test "$$(uname -s)" = Darwin; then $(MAKE) remote-dist-darwin agent-dist-darwin; fi
 	@$(MAKE) checksums
 	@$(MAKE) sign-dist
 
