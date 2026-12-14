@@ -186,6 +186,15 @@
     --bad: #dc2626;
   }
 
+  /* Native controls (checkboxes, radios, the date and time pickers, number
+     spinners, a select's list, Firefox's scrollbars) are drawn by the browser
+     from color-scheme, not from the palette above: without one they keep
+     their light look on the dark theme, where an unchecked checkbox is a bright
+     white square. Light is the browser's own default, so the light theme
+     looks as it did. */
+  :root { color-scheme: dark; }
+  html.light { color-scheme: light; }
+
   /* Tinted borders on the dark theme. Tailwind never generates these classes
      (see "Dormant on purpose" above), so they take the gray-200 default of
      the base layer: on the light theme a neutral line like any card's, which

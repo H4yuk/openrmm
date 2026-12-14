@@ -109,6 +109,14 @@ test('lines inside the always-dark code surfaces keep dark colours', async () =>
   assert.ok(generated('border-[#24262f]'), 'the code surface line colour is not generated');
 });
 
+// The browser draws native controls (checkboxes, date pickers, a select's
+// list) from color-scheme, not from the palette: each theme has to declare its
+// own, or the dark theme shows light ones, such as white checkboxes.
+test('each theme declares its color-scheme for the native controls', () => {
+  assert.match(css, /:root \{\s*color-scheme: dark;\s*\}/, 'the dark theme (the default) declares no color-scheme');
+  assert.match(css, /html\.light \{\s*color-scheme: light;\s*\}/, 'the light theme declares no color-scheme');
+});
+
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no
 // specificity; the console keeps Tailwind 3's rule for every stack it uses.
 test('every space-y and divide class in use keeps Tailwind 3 semantics', () => {

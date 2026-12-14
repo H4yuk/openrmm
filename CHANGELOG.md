@@ -62,6 +62,11 @@ tag.
   blocks, the script editor and command output are dark in both themes, but the
   line under their header followed the theme and drew a near-white stroke
   across them on the light theme, as did the border of the dry-run badge.
+- **Native controls follow the dark theme.** The console declared no
+  `color-scheme`, so on the dark theme the browser drew checkboxes and radio
+  buttons as bright white squares, date and time pickers with a black icon on a
+  dark field, and number spinners, open select lists and Firefox's scrollbars in
+  their light look.
 
 ## [0.14.0] - 2026-12-12
 
