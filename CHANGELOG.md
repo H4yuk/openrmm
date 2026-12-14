@@ -58,6 +58,10 @@ tag.
   between table rows. On the dark theme they now draw the theme's line colour,
   or no border where the element's soft fill already shows its edge. The light
   theme looks as before.
+- **Code blocks keep a dark line under their header on the light theme.** Code
+  blocks, the script editor and command output are dark in both themes, but the
+  line under their header followed the theme and drew a near-white stroke
+  across them on the light theme, as did the border of the dry-run badge.
 
 ## [0.14.0] - 2026-12-12
 

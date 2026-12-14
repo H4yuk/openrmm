@@ -509,6 +509,12 @@ function tokenizeLine(line, shell) {
   return nodes;
 }
 
+// CodeBlock, CodeEditor and OutputBlock are dark in both themes, so a line
+// inside one takes the dark palette's line colour: border-line follows the
+// theme and is near-white on them in the light one. Only their outer edge,
+// which sits against the page, follows the theme.
+const CODE_SURFACE_LINE = 'border-[#24262f]';
+
 // wrap soft-wraps long lines instead of scrolling them sideways. Off by default:
 // a script is easier to read when its indentation is literal and a long line is
 // visibly long. It is for the one-line commands an operator has to read and copy
@@ -519,11 +525,11 @@ function CodeBlock({ code = '', shell = 'bash', maxHeight = 320, showCopy = true
   return (
     <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden">
       {(label || dryRun || showCopy) && (
-        <div className="flex items-center justify-between px-3 h-9 border-b border-line bg-elevated/40">
+        <div className={cx('flex items-center justify-between px-3 h-9 border-b bg-elevated/40', CODE_SURFACE_LINE)}>
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="terminal" size={13} className="text-faint" />
             <span className="text-[11.5px] text-muted font-medium">{label || shell}</span>
-            {dryRun && <span className="inline-flex items-center gap-1 rounded-md bg-warnsoft border border-warn/25 text-warn px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap"><Icon name="eye" size={11} />{t('ui.dryRun')}</span>}
+            {dryRun && <span className="inline-flex items-center gap-1 rounded-md bg-warnsoft border border-transparent text-warn px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap"><Icon name="eye" size={11} />{t('ui.dryRun')}</span>}
           </div>
           {showCopy && <CopyButton value={code} variant="ghost" size="sm" />}
         </div>
@@ -552,7 +558,7 @@ function CodeEditor({ value, onChange, shell = 'bash', minHeight = 200, placehol
   const sync = (e) => { if (preRef.current) { preRef.current.scrollTop = e.target.scrollTop; preRef.current.scrollLeft = e.target.scrollLeft; } };
   return (
     <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/25 transition">
-      <div className="flex items-center gap-2 px-3 h-8 border-b border-line bg-elevated/40">
+      <div className={cx('flex items-center gap-2 px-3 h-8 border-b bg-elevated/40', CODE_SURFACE_LINE)}>
         <Icon name="terminal" size={12} className="text-faint" />
         <span className="text-[11px] text-muted font-medium">{shell}</span>
         <span className="ml-auto text-[10.5px] text-faint">{lines.length} lines</span>
@@ -573,7 +579,7 @@ function OutputBlock({ stdout, stderr, exitCode }) {
   const has = stdout || stderr;
   return (
     <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden">
-      <div className="flex items-center justify-between px-3 h-8 border-b border-line bg-elevated/40">
+      <div className={cx('flex items-center justify-between px-3 h-8 border-b bg-elevated/40', CODE_SURFACE_LINE)}>
         <span className="text-[11.5px] text-muted font-medium flex items-center gap-1.5"><Icon name="terminal" size={12} />{t('ui.output')}</span>
         {exitCode != null && <span className={cx('text-[11px] font-semibold mono', exitCode === 0 ? 'text-ok' : 'text-bad')}>exit {exitCode}</span>}
       </div>

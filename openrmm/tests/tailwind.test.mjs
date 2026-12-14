@@ -19,7 +19,7 @@ const sources = await Promise.all((await readdir(path.join(root, 'src')))
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const classTokens = new Set([...sources, html].flatMap((source) =>
   [...source.matchAll(/["'`]([^"'`\n]*)["'`]/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean)));
-const escape = (name) => name.replace(/[/:.[\]]/g, (c) => '\\' + c);
+const escape = (name) => name.replace(/[/:.[\]#]/g, (c) => '\\' + c);
 const generated = (name) => css.includes('.' + escape(name) + ' ') || css.includes('.' + escape(name) + '{')
   || css.includes('.' + escape(name) + ':') || css.includes('.' + escape(name) + ',');
 
@@ -90,6 +90,23 @@ test('on the dark theme a soft fill takes the place of the tinted border', () =>
   // Same specificity as the line rule, so it has to come after it.
   const lastLine = Math.max(...borders.map((name) => css.lastIndexOf(':where(html:not(.light)) .' + escape(name))));
   assert.ok(lastLine > 0 && css.indexOf(prefix) > lastLine, 'the soft-fill rule must follow the line rule it overrides');
+});
+
+// CodeBlock, CodeEditor and OutputBlock are dark in both themes. A line inside
+// one that follows the theme (border-line, a tinted border) is near-white on
+// it in the light theme; only the outer edge, against the page, may follow it.
+test('lines inside the always-dark code surfaces keep dark colours', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  for (const name of ['CodeBlock', 'CodeEditor', 'OutputBlock']) {
+    const start = ui.indexOf(`function ${name}(`);
+    assert.ok(start >= 0, `${name} is not in src/ui.jsx`);
+    const body = ui.slice(start, ui.indexOf('\n}\n', start));
+    const themed = [...body.matchAll(/["'`\s](border-(?:line2?|ok|warn|run|bad|brand|brandhi)(?:\/\d+)?)(?=["'`\s])/g)].map((m) => m[1]);
+    assert.deepEqual(themed, ['border-line2'], `${name} draws a theme-coloured line inside its dark surface`);
+    assert.match(body, /CODE_SURFACE_LINE/, `${name} should draw its inner line with CODE_SURFACE_LINE`);
+  }
+  assert.match(ui, /const CODE_SURFACE_LINE = 'border-\[#24262f\]';/);
+  assert.ok(generated('border-[#24262f]'), 'the code surface line colour is not generated');
 });
 
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no
