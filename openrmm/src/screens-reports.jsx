@@ -248,7 +248,7 @@ function ReportsScreen() {
               </thead>
               <tbody>
                 {pageRows.map((r, i) => (
-                  <tr key={i} className="border-b border-line/60 hover:bg-white/[0.02]">
+                  <tr key={i} className="border-b border-line hover:bg-white/[0.02]">
                     {visibleCols.map((c) => (
                       <td key={c.key} className={cx('px-4 py-2 align-top', c.className)}>
                         {c.cell ? c.cell(r) : (c.text(r) || <span className="text-faint">—</span>)}

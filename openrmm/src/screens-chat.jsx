@@ -95,7 +95,7 @@ function renderRich(text) {
         <div key={bi} className="my-2 overflow-x-auto rounded-lg border border-line">
           <table className="w-full text-[12px] border-collapse">
             <thead><tr className="bg-elevated/60">{b.headers.map((h, j) => <th key={j} className="text-left font-semibold text-ink px-2.5 py-1.5 border-b border-line whitespace-nowrap">{inlineBold(h, bi + '-h' + j + '-')}</th>)}</tr></thead>
-            <tbody>{b.rows.map((r, ri) => <tr key={ri} className="odd:bg-card/40">{r.map((c, ci) => <td key={ci} className="px-2.5 py-1.5 border-b border-line/50 text-muted align-top">{inlineBold(c, bi + '-' + ri + '-' + ci + '-')}</td>)}</tr>)}</tbody>
+            <tbody>{b.rows.map((r, ri) => <tr key={ri} className="odd:bg-card/40">{r.map((c, ci) => <td key={ci} className="px-2.5 py-1.5 border-b border-line text-muted align-top">{inlineBold(c, bi + '-' + ri + '-' + ci + '-')}</td>)}</tr>)}</tbody>
           </table>
         </div>
       );
@@ -343,7 +343,7 @@ function ProposedJob({ jobId, navigate }) {
 
   return (
     <div className={cx('mt-3 rounded-2xl border overflow-hidden animate-scale-in', auto ? 'border-brand/30 bg-brandsoft/30' : 'border-warn/30 bg-warn/[0.03]')}>
-      <div className="flex items-center justify-between px-3.5 h-11 border-b border-line/60">
+      <div className="flex items-center justify-between px-3.5 h-11 border-b border-line">
         <div className="flex items-center gap-2 min-w-0">
           <Icon name={auto ? 'sparkle' : 'flash'} size={15} className={cx('shrink-0', auto ? 'text-brandhi' : 'text-warn')} />
           <span className="text-[12.5px] font-semibold text-ink truncate">{auto ? t('chat.ranAutomatically') : t('chat.proposedJob')}</span>

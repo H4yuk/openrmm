@@ -51,6 +51,13 @@ tag.
 - **Invalid search input validation.** List endpoints reject non-UTF-8 and
   embedded NUL bytes in `q` and `category` with HTTP 400 instead of reaching
   PostgreSQL.
+- **The dark theme no longer draws near-white borders.** Palette border colours
+  with an opacity, such as `border-ok/25`, are left out of the build on purpose
+  and fell back to Tailwind's gray-200: a near-white line on the dark theme
+  around summary cards, status pills, badges and the assistant's prompt, and
+  between table rows. On the dark theme they now draw the theme's line colour,
+  or no border where the element's soft fill already shows its edge. The light
+  theme looks as before.
 
 ## [0.14.0] - 2026-12-12
 

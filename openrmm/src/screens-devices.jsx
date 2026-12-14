@@ -611,7 +611,7 @@ function BulkDeployModal({ open, onClose, devices, sites, clients, navigate }) {
             <JobTimeoutField value={timeoutSec} onChange={setTimeoutSec} />
           </div>
         </div>
-        <div className="flex items-center justify-between gap-3 pt-3 border-t border-line/60">
+        <div className="flex items-center justify-between gap-3 pt-3 border-t border-line">
           <div className="text-[11.5px] text-faint flex items-center gap-1.5 max-w-[60%]"><Icon name="shield" size={13} className="shrink-0" />{t('deploy.companyNote')}</div>
           <div className="flex gap-2">
             <Button variant="ghost" onClick={onClose}>{t('action.cancel')}</Button>
@@ -1180,7 +1180,7 @@ function ShareAccessModal({ open, onClose, device }) {
           <div className="text-[11px] uppercase tracking-wide text-faint font-semibold mb-1.5">{t('share.open')}</div>
           {shares.length === 0 && <div className="text-[12px] text-faint">{t('share.none')}</div>}
           {shares.map((s) => (
-            <div key={s.id} className="flex items-center gap-2 border-b border-line/50 py-1.5 text-[12px]">
+            <div key={s.id} className="flex items-center gap-2 border-b border-line py-1.5 text-[12px]">
               <span className="text-ink">{s.guest_name || tEnum('guest.mode', s.mode)}</span>
               <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-elevated text-muted">{tEnum('share.status', s.status)}</span>
               {!s.reusable && <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-elevated text-muted">{t('share.singleUse')}</span>}
@@ -2024,7 +2024,7 @@ function RemoteViewer({ deviceId, hostname, os, filesOnly, onClose, guest, theme
               {fb.entries === null && <div className="p-6 text-center text-faint text-[12px]">{t('common.loading')}</div>}
               {fb.entries && fb.entries.length === 0 && <div className="p-6 text-center text-faint text-[12px]">{t('viewer.emptyFolder')}</div>}
               {fb.entries && fb.entries.map((en, i) => (
-                <div key={i} className={cx('flex items-center gap-2 px-3 py-1.5 border-b border-line/40', fbSel.includes(en.name) ? 'bg-brand/10' : 'hover:bg-elevated')}>
+                <div key={i} className={cx('flex items-center gap-2 px-3 py-1.5 border-b border-line', fbSel.includes(en.name) ? 'bg-brand/10' : 'hover:bg-elevated')}>
                   <input type="checkbox" checked={fbSel.includes(en.name)} onChange={() => toggleSel(en.name)} className="h-3.5 w-3.5 accent-brand shrink-0" />
                   <button onClick={() => en.dir ? browse(joinPath(fb.path, en.name)) : toggleSel(en.name)} onDoubleClick={() => !en.dir && downloadEntry(en.name)} className="flex items-center gap-2 flex-1 text-left min-w-0">
                     <Icon name={en.dir ? 'folder' : 'file'} size={14} className={en.dir ? 'text-brand' : 'text-faint'} />
@@ -2326,7 +2326,7 @@ function InfoGrid({ rows }) {
   return (
     <div className="grid grid-cols-2 gap-x-6 gap-y-2.5">
       {rows.map(([k, v]) => (
-        <div key={k} className="flex items-center justify-between gap-3 border-b border-line/60 pb-2">
+        <div key={k} className="flex items-center justify-between gap-3 border-b border-line pb-2">
           <span className="text-[12px] text-faint">{k}</span>
           <span className={cx('text-[12.5px] text-ink font-medium text-right mono', String(v || '').includes('\n') ? 'whitespace-pre-line break-words' : 'truncate')}>{v}</span>
         </div>
@@ -2448,7 +2448,7 @@ function InstalledSoftware({ software }) {
         )}
       </div>
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-1.5">
-        {shown.map((s, i) => <div key={i} className="flex items-center justify-between border-b border-line/60 pb-1.5"><span className="text-[12.5px] text-ink">{s.name}</span><span className="text-[11.5px] text-faint mono">{s.version}</span></div>)}
+        {shown.map((s, i) => <div key={i} className="flex items-center justify-between border-b border-line pb-1.5"><span className="text-[12.5px] text-ink">{s.name}</span><span className="text-[11.5px] text-faint mono">{s.version}</span></div>)}
       </div>
       {list.length === 0 && <div className="text-[12.5px] text-faint">{t('inv.noSoftware')}</div>}
       {list.length > 0 && !matching.length && <div className="text-[12.5px] text-faint">{t('inv.nothingMatches', { q })}</div>}

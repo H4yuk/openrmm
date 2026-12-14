@@ -40,12 +40,56 @@ test('the runtime status colours are generated', () => {
 });
 
 // Tailwind 3 never rendered an opacity on the var() palette; those classes
-// stay off so the upgrade changes nothing visible.
+// stay off so the upgrade changes nothing visible. Border colours are the
+// exception, covered by the next test.
 test('the palette opacity classes Tailwind 3 never rendered stay off', () => {
-  for (const name of ['bg-elevated/40', 'hover:bg-elevated/40', 'border-warn/25', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
+  for (const name of ['bg-elevated/40', 'hover:bg-elevated/40', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
     assert.ok(classTokens.has(name), `${name} is no longer used; drop it from the dormant list`);
     assert.ok(!generated(name), `${name} is generated, which changes how the console looks`);
   }
+});
+
+// Those border colours fall back to the gray-200 default: a neutral line on
+// the light theme, which keeps it, and a near-white one on the dark theme,
+// round tinted cards, status pills and badges. Each one the console uses needs
+// a dark-theme rule ("Tinted borders" in src/styles.css) drawing that theme's
+// line colour, as the light theme draws a neutral one, and no rule that
+// reaches the light theme.
+test('palette border colours with an opacity draw the line colour on the dark theme only', () => {
+  const borders = [...classTokens].filter((name) => /^(?:[a-z-]+:)*border-(?:line2?|ok|warn|run|bad|brand|brandhi)\/\d+$/.test(name));
+  assert.ok(borders.length > 10, 'expected the console to use opacity border colours');
+  const rules = [];
+  postcss.parse(css).walkRules((rule) => { rules.push(rule); });
+  for (const name of borders) {
+    assert.match(name, /^border-[a-z0-9]+\/\d+$/, `${name} carries a variant; give it a dark-theme rule of its own and extend this test`);
+    const cls = '.' + escape(name);
+    const matching = rules.filter((rule) => rule.selectors.some((s) => s.endsWith(cls)));
+    assert.ok(matching.length > 0, `${name} has no dark-theme rule, so it draws a near-white line there`);
+    for (const rule of matching) {
+      for (const selector of rule.selectors.filter((s) => s.endsWith(cls))) {
+        assert.equal(selector, ':where(html:not(.light)) ' + cls, `${name} is styled outside the dark theme by "${selector}"`);
+      }
+      assert.equal(rule.nodes.find((node) => node.prop === 'border-color')?.value, 'var(--color-line)', `${name} does not draw the line colour`);
+    }
+  }
+});
+
+// On the dark theme a soft fill (bg-oksoft, ...) shows an element's edge by
+// itself, so the line is dropped there and kept where it is the only edge.
+// The rule has to list every tinted border class in use: a pill or card that
+// took up a new one would otherwise get a border back on the dark theme.
+test('on the dark theme a soft fill takes the place of the tinted border', () => {
+  const borders = [...classTokens].filter((name) => /^border-(?:ok|warn|run|bad|brand|brandhi)\/\d+$/.test(name));
+  const prefix = ':where(html:not(.light)) :where(.bg-oksoft, .bg-warnsoft, .bg-badsoft, .bg-runsoft, .bg-brandsoft):is(';
+  let rule;
+  postcss.parse(css).walkRules((r) => { if (r.selector.startsWith(prefix)) rule = r; });
+  assert.ok(rule, 'no dark-theme rule drops the tinted border on a soft fill');
+  assert.match(rule.nodes.find((node) => node.prop === 'border-color')?.value ?? '', /^(?:transparent|#0000)$/);
+  assert.deepEqual(rule.selector.slice(prefix.length, -1).split(/,\s*/).sort(), borders.map((name) => '.' + escape(name)).sort(),
+    'the rule must list exactly the tinted border classes the console uses');
+  // Same specificity as the line rule, so it has to come after it.
+  const lastLine = Math.max(...borders.map((name) => css.lastIndexOf(':where(html:not(.light)) .' + escape(name))));
+  assert.ok(lastLine > 0 && css.indexOf(prefix) > lastLine, 'the soft-fill rule must follow the line rule it overrides');
 });
 
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no
