@@ -213,6 +213,44 @@ test('the scrollbar takes its colours from the theme', () => {
   assert.ok(themeVars(':root')['--thumbhover'] && themeVars('html.light')['--thumbhover'], 'each theme needs its own --thumbhover');
 });
 
+// A row that hovers with a faint white overlay (hover:bg-white/[0.02]) shows
+// nothing on the light theme's white cards, so it adds an elevated hover for
+// that theme alone. The code surfaces are dark in both themes and keep only
+// the overlay.
+test('hovers the light theme would hide also hover there', async () => {
+  const lightHover = '[.light_&]:hover:bg-elevated';
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  const codeSurfaces = ['CodeBlock', 'CodeEditor', 'OutputBlock'].map((name) => {
+    const start = ui.indexOf(`function ${name}(`);
+    return ui.slice(start, ui.indexOf('\n}\n', start));
+  });
+  const outside = [...sources.map((source) => (source === ui ? codeSurfaces.reduce((s, body) => s.replace(body, ''), source) : source)), html];
+  // Each class string, with the cx(...) call around it: a hover in one branch
+  // of a condition can take its light twin from the call's base string.
+  const units = outside.flatMap((source) => {
+    const calls = [...source.matchAll(/\bcx\(/g)].map((m) => {
+      let depth = 0, i = m.index + 2;
+      do { depth += source[i] === '(' ? 1 : source[i] === ')' ? -1 : 0; i++; } while (depth > 0 && i < source.length);
+      return [m.index, i];
+    });
+    return [...source.matchAll(/["'`]([^"'`\n]*)["'`]/g)].map((m) => {
+      const call = calls.find(([from, to]) => from < m.index && m.index < to);
+      return { tokens: m[1].split(/\s+/).filter(Boolean), scope: call ? source.slice(...call) : m[1] };
+    });
+  });
+  // A white overlay shows only on the dark theme's cards, and the card and
+  // page colours are white, or nearly, inside the light theme's white menus
+  // and lists. A bordered button shows its hover on its border instead.
+  const hidden = (tokens) => tokens.some((t) => /^hover:bg-white\//.test(t))
+    || (tokens.some((t) => /^hover:bg-(?:card|app)$/.test(t)) && !tokens.includes('border'));
+  const hovers = units.filter(({ tokens }) => hidden(tokens));
+  assert.ok(hovers.length >= 7, 'expected the table rows, the menu items and the select options');
+  assert.deepEqual(hovers.filter(({ scope }) => !scope.split(/[\s'"`]+/).includes(lightHover)).map(({ tokens }) => tokens.join(' ')), [],
+    `a hover the light theme hides lacks ${lightHover}`);
+  assert.match(css, /\.light \.\\\[\\\.light_\\&\\\]\\:hover\\:bg-elevated:hover \{\s*background-color: var\(--color-elevated\);/,
+    'the light-theme hover must be scoped to .light');
+});
+
 // WCAG 2 contrast, read from the compiled palette: Lightning CSS writes its
 // colours as 3, 6 or 8 digit hex (the last pair an alpha).
 const parseColour = (value) => {

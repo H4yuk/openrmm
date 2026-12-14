@@ -329,7 +329,7 @@ function Combobox({ value, onChange, options = [], placeholder = t('ui.select'),
             {groups.length === 0 && !canCreate && <div className="px-3 py-2 text-[12px] text-faint">{t('ui.noMatches')}</div>}
             {canCreate && (
               <button type="button" onClick={() => pick(typed)}
-                className="w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 text-brandhi hover:bg-app transition">
+                className="w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 text-brandhi hover:bg-app [.light_&]:hover:bg-elevated transition">
                 <Icon name="plus" size={14} className="shrink-0" />
                 <span className="truncate">{t('ui.createNamed', { name: typed })}</span>
               </button>
@@ -340,7 +340,7 @@ function Combobox({ value, onChange, options = [], placeholder = t('ui.select'),
                 {g.name && <div className="px-3 pt-1.5 pb-0.5 text-[10.5px] font-semibold uppercase tracking-wide text-faint">{g.name}</div>}
                 {g.items.map((o) => (
                   <button key={o.value} type="button" onClick={() => pick(o.value)}
-                    className={cx('w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 hover:bg-app transition', o.value === value ? 'text-brandhi' : 'text-ink')}>
+                    className={cx('w-full text-left px-3 py-1.5 text-[13px] flex items-center gap-2 hover:bg-app [.light_&]:hover:bg-elevated transition', o.value === value ? 'text-brandhi' : 'text-ink')}>
                     <span className="truncate flex-1">{o.label}</span>
                     {o.value === value && <Icon name="check" size={14} className="text-brandhi shrink-0" />}
                   </button>

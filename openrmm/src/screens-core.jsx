@@ -80,7 +80,7 @@ function Dropdown({ trigger, children, align = 'right', width = 'w-52' }) {
 }
 function MenuItem({ icon, children, onClick, danger, disabled, hint }) {
   return (
-    <button disabled={disabled} onClick={onClick} className={cx('w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left transition disabled:opacity-40 disabled:pointer-events-none', danger ? 'text-bad hover:bg-bad/10' : 'text-muted hover:text-ink hover:bg-card')}>
+    <button disabled={disabled} onClick={onClick} className={cx('w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left transition disabled:opacity-40 disabled:pointer-events-none [.light_&]:hover:bg-elevated', danger ? 'text-bad hover:bg-bad/10' : 'text-muted hover:text-ink hover:bg-card')}>
       {icon && <Icon name={icon} size={15} className="shrink-0" />}<span className="flex-1">{children}</span>
       {hint && <span className="text-[11px] text-faint">{hint}</span>}
     </button>
@@ -171,7 +171,7 @@ function DashboardScreen({ navigate }) {
           <div className="px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wide text-faint">{t('dash.showPanels')}</div>
           {customizable.map((w) => (
             <button key={w.id} onClick={(e) => { e.stopPropagation(); toggleWidget(w.id); }}
-              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left text-muted hover:text-ink hover:bg-card transition">
+              className="w-full flex items-center gap-2.5 px-3 py-2 text-[13px] text-left text-muted hover:text-ink hover:bg-card [.light_&]:hover:bg-elevated transition">
               <span className={cx('h-4 w-4 rounded-sm border flex items-center justify-center shrink-0', show(w.id) ? 'bg-brand border-brand text-white' : 'border-line2')}>
                 {show(w.id) && <Icon name="check" size={12} />}
               </span>

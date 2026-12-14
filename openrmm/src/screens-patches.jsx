@@ -326,7 +326,7 @@ function ComplianceTab({ navigate } = {}) {
                   {entries.map((entry) => {
                     if (entry.kind !== 'agent') return <window.FleetTree.GroupRow key={entry.key} node={entry} colSpan={11} onToggle={tree.toggle} />;
                     const r = entry.row;
-                    return <tr key={entry.key} data-agent-id={r.agent_id} className="border-b border-line hover:bg-white/[0.02]">
+                    return <tr key={entry.key} data-agent-id={r.agent_id} className="border-b border-line hover:bg-white/[0.02] [.light_&]:hover:bg-elevated">
                       <td className={cx('py-2 text-ink font-medium whitespace-nowrap', tree.mode === 'tree' ? (entry.depth === 3 ? 'ps-16 pe-4' : 'ps-12 pe-4') : 'px-4')}>
                         {canOpenDevice
                           ? <button type="button" data-open-device={r.agent_id} title={t('site.openDevice')} onClick={() => setOpenDevice(r.agent_id)}
@@ -432,7 +432,7 @@ function CatalogTab() {
                 </thead>
                 <tbody>
                   {pageRows.map((p) => (
-                    <tr key={p.id} className="border-b border-line hover:bg-white/[0.02]">
+                    <tr key={p.id} className="border-b border-line hover:bg-white/[0.02] [.light_&]:hover:bg-elevated">
                       <td className="px-4 py-2"><ClassBadge c={p.classification} /></td>
                       <td className="px-4 py-2 text-ink max-w-[420px] truncate" title={p.title}>{p.title || p.identifier}</td>
                       <td className="px-4 py-2"><OsIcon os={p.os} /></td>

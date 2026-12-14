@@ -80,6 +80,11 @@ tag.
   reach it on cards, on the page and inside its pill. The success button's text
   turns white on the light theme to stay readable on the darker green, and
   status text inside code blocks keeps the dark palette's bright colours.
+- **Table rows, menu items and select options highlight under the pointer on
+  the light theme.** The compliance, catalog and report rows hovered with a 2%
+  white overlay, and menu items and select options with the card or page
+  colour, all white, or nearly, on the light theme's white cards and menus.
+  There they now take the grey fill.
 
 ## [0.14.0] - 2026-12-12
 
