@@ -121,7 +121,7 @@ function Button({ variant = 'secondary', size = 'md', icon, iconRight, children,
     ghost: 'text-muted hover:text-ink hover:bg-elevated',
     subtle: 'bg-elevated/60 text-muted hover:text-ink hover:bg-elevated border border-line',
     danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25',
-    success: 'bg-ok text-[#04130c] hover:brightness-110 shadow-xs shadow-ok/30 font-semibold',
+    success: 'bg-ok text-onok hover:brightness-110 shadow-xs shadow-ok/30 font-semibold',
   };
   return (
     <button className={cx(base, sizes[size], variants[variant], className)} {...rest}>
@@ -514,6 +514,9 @@ function tokenizeLine(line, shell) {
 // theme and is near-white on them in the light one. Only their outer edge,
 // which sits against the page, follows the theme.
 const CODE_SURFACE_LINE = 'border-[#24262f]';
+// Status text inside them takes the dark palette's colours for the same
+// reason: the light theme's are darker, for contrast on white, and dim here.
+const CODE_SURFACE_TEXT = { ok: 'text-[#34d399]', warn: 'text-[#fbbf24]', bad: 'text-[#f87171]' };
 
 // wrap soft-wraps long lines instead of scrolling them sideways. Off by default:
 // a script is easier to read when its indentation is literal and a long line is
@@ -529,7 +532,7 @@ function CodeBlock({ code = '', shell = 'bash', maxHeight = 320, showCopy = true
           <div className="flex items-center gap-2 min-w-0">
             <Icon name="terminal" size={13} className="text-faint" />
             <span className="text-[11.5px] text-muted font-medium">{label || shell}</span>
-            {dryRun && <span className="inline-flex items-center gap-1 rounded-md bg-warnsoft border border-transparent text-warn px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap"><Icon name="eye" size={11} />{t('ui.dryRun')}</span>}
+            {dryRun && <span className={cx('inline-flex items-center gap-1 rounded-md bg-warnsoft border border-transparent px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap', CODE_SURFACE_TEXT.warn)}><Icon name="eye" size={11} />{t('ui.dryRun')}</span>}
           </div>
           {showCopy && <CopyButton value={code} variant="ghost" size="sm" />}
         </div>
@@ -581,11 +584,11 @@ function OutputBlock({ stdout, stderr, exitCode }) {
     <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden">
       <div className={cx('flex items-center justify-between px-3 h-8 border-b bg-elevated/40', CODE_SURFACE_LINE)}>
         <span className="text-[11.5px] text-muted font-medium flex items-center gap-1.5"><Icon name="terminal" size={12} />{t('ui.output')}</span>
-        {exitCode != null && <span className={cx('text-[11px] font-semibold mono', exitCode === 0 ? 'text-ok' : 'text-bad')}>exit {exitCode}</span>}
+        {exitCode != null && <span className={cx('text-[11px] font-semibold mono', exitCode === 0 ? CODE_SURFACE_TEXT.ok : CODE_SURFACE_TEXT.bad)}>exit {exitCode}</span>}
       </div>
       <div className="p-3 mono text-[12px] leading-relaxed max-h-64 overflow-auto scroll-area whitespace-pre-wrap">
         {stdout && <div className="text-[#c8d0e0]">{stdout}</div>}
-        {stderr && <div className="text-bad mt-1">{stderr}</div>}
+        {stderr && <div className={cx('mt-1', CODE_SURFACE_TEXT.bad)}>{stderr}</div>}
         {!has && <div className="text-faint">{t('ui.noOutput')}</div>}
       </div>
     </div>

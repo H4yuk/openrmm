@@ -213,6 +213,76 @@ test('the scrollbar takes its colours from the theme', () => {
   assert.ok(themeVars(':root')['--thumbhover'] && themeVars('html.light')['--thumbhover'], 'each theme needs its own --thumbhover');
 });
 
+// WCAG 2 contrast, read from the compiled palette: Lightning CSS writes its
+// colours as 3, 6 or 8 digit hex (the last pair an alpha).
+const parseColour = (value) => {
+  const hex = value.match(/^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if (hex) {
+    const digits = hex[1].length <= 4 ? [...hex[1]].map((c) => c + c).join('') : hex[1];
+    const [r, g, b, a = 255] = digits.match(/../g).map((pair) => parseInt(pair, 16));
+    return { rgb: [r, g, b], alpha: a / 255 };
+  }
+  const fn = value.match(/^rgba?\(\s*(\d+)[\s,]+(\d+)[\s,]+(\d+)(?:\s*[,/]\s*([\d.]+))?\s*\)$/);
+  assert.ok(fn, `cannot read the colour ${value}`);
+  return { rgb: fn.slice(1, 4).map(Number), alpha: fn[4] === undefined ? 1 : Number(fn[4]) };
+};
+const over = (top, ground) => top.rgb.map((v, i) => v * top.alpha + ground[i] * (1 - top.alpha));
+const luminance = (rgb) => {
+  const [r, g, b] = rgb.map((v) => { const c = v / 255; return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+};
+const contrast = (a, b) => { const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x); return (hi + 0.05) / (lo + 0.05); };
+
+// Status text (text-ok, text-warn, ...) has to stay readable on the light
+// theme: 4.5:1, WCAG AA for small text, on a card, on the page, on an elevated
+// fill and inside its own soft pill, on a card or on the page.
+test('status colours are readable on the light theme', () => {
+  const light = themeVars('html.light');
+  const solid = (name) => parseColour(light[name]).rgb;
+  for (const tone of ['ok', 'warn', 'run', 'bad']) {
+    const text = solid(`--${tone}`);
+    const soft = parseColour(light[`--${tone}soft`]);
+    const grounds = {
+      'on a card': solid('--card'), 'on the page': solid('--app'), 'on an elevated fill': solid('--elevated'),
+      'in its pill on a card': over(soft, solid('--card')), 'in its pill on the page': over(soft, solid('--app')),
+    };
+    for (const [where, ground] of Object.entries(grounds)) {
+      const ratio = contrast(text, ground);
+      assert.ok(ratio >= 4.5, `text-${tone} is ${ratio.toFixed(2)}:1 ${where} on the light theme`);
+    }
+  }
+});
+
+// The success button sets its text on a solid ok fill: dark on the dark
+// theme's light green, white on the light theme's darker one.
+test('the success button text is readable on its fill in both themes', async () => {
+  const dark = themeVars(':root');
+  for (const [theme, vars] of [['dark', dark], ['light', { ...dark, ...themeVars('html.light') }]]) {
+    const ratio = contrast(parseColour(vars['--onok']).rgb, parseColour(vars['--ok']).rgb);
+    assert.ok(ratio >= 4.5, `the success button text is ${ratio.toFixed(2)}:1 on its fill on the ${theme} theme`);
+  }
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  assert.match(ui, /success: 'bg-ok text-onok /, 'the success button should take its text colour from --onok');
+  assert.ok(generated('text-onok'), 'text-onok is not generated');
+});
+
+// The code surfaces are dark in both themes, so status text inside one takes
+// the dark palette's colours: the light theme's own are dim on them.
+test('status text inside the always-dark code surfaces keeps the dark palette', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  for (const name of ['CodeBlock', 'CodeEditor', 'OutputBlock']) {
+    const start = ui.indexOf(`function ${name}(`);
+    const body = ui.slice(start, ui.indexOf('\n}\n', start));
+    const themed = [...body.matchAll(/["'`\s]((?:[a-z-]+:)*text-(?:ok|warn|run|bad))(?=["'`\s])/g)].map((m) => m[1]);
+    assert.deepEqual(themed, [], `${name} sets theme status text on its dark surface`);
+  }
+  const [, ok, warn, bad] = ui.match(/const CODE_SURFACE_TEXT = \{ ok: 'text-\[(#[0-9a-f]{6})\]', warn: 'text-\[(#[0-9a-f]{6})\]', bad: 'text-\[(#[0-9a-f]{6})\]' \};/) || [];
+  assert.ok(ok, 'CODE_SURFACE_TEXT is missing from src/ui.jsx');
+  const dark = themeVars(':root');
+  assert.deepEqual([ok, warn, bad], [dark['--ok'], dark['--warn'], dark['--bad']], 'CODE_SURFACE_TEXT must match the dark palette');
+  for (const hex of [ok, warn, bad]) assert.ok(generated(`text-[${hex}]`), `text-[${hex}] is not generated`);
+});
+
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no
 // specificity; the console keeps Tailwind 3's rule for every stack it uses.
 test('every space-y and divide class in use keeps Tailwind 3 semantics', () => {

@@ -74,6 +74,12 @@ tag.
   a light grey on the light theme, while buttons, menus, tooltips and anything
   with a border of its own stay white; the scrollbar no longer turns charcoal
   under the pointer. The dark theme looks as before.
+- **Status colours are readable on the light theme.** Green, amber, blue and
+  red status text fell short of the 4.5:1 contrast WCAG AA asks of small text,
+  down to 2.6:1 for amber inside its own pill. Each is darkened just enough to
+  reach it on cards, on the page and inside its pill. The success button's text
+  turns white on the light theme to stay readable on the darker green, and
+  status text inside code blocks keeps the dark palette's bright colours.
 
 ## [0.14.0] - 2026-12-12
 
