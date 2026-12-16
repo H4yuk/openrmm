@@ -31,6 +31,29 @@ tag.
   buttons as bright white squares, date and time pickers with a black icon on a
   dark field, and number spinners, open select lists and Firefox's scrollbars in
   their light look.
+- **Grey fills show on the light theme.** Cards and the elevated fill were the
+  same white there, so the active item of the sidebar and of the assistant's
+  list, loading skeletons, the disk usage track, pills without a border and the
+  hover of ghost buttons and clickable cards could not be seen. That fill is now
+  a light grey on the light theme, while buttons, menus, tooltips and anything
+  with a border of its own stay white; the scrollbar no longer turns charcoal
+  under the pointer. The dark theme looks as before.
+- **Status colours are readable on the light theme.** Green, amber, blue and
+  red status text fell short of the 4.5:1 contrast WCAG AA asks of small text,
+  down to 2.6:1 for amber inside its own pill. Each is darkened just enough to
+  reach it on cards, on the page and inside its pill. The success button's text
+  turns white on the light theme to stay readable on the darker green, and
+  status text inside code blocks keeps the dark palette's bright colours.
+- **Table rows, menu items and select options highlight under the pointer on
+  the light theme.** The compliance, catalog and report rows hovered with a 2%
+  white overlay, and menu items and select options with the card or page
+  colour, all white, or nearly, on the light theme's white cards and menus.
+  There they now take the grey fill.
+- **Sticky table headers in Reports and Patches stay solid with a bottom line.**
+  Their `bg-elevated/95` class is left out of the build on purpose, so the
+  header had no background and blurred scrolling rows behind it in both themes,
+  and its bottom border scrolled away under `border-collapse`. The sticky
+  headers now paint the solid card colour with an inset divider line underneath.
 
 ## [0.14.1] - 2026-12-14
 

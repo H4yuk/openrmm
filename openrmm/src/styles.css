@@ -44,6 +44,7 @@
   --color-panel: var(--panel);
   --color-card: var(--card);
   --color-elevated: var(--elevated);
+  --color-raised: var(--raised);
   --color-line: var(--line);
   --color-line2: var(--line2);
   --color-ink: var(--ink);
@@ -53,6 +54,7 @@
   --color-brandhi: var(--brandhi);
   --color-brandsoft: var(--brandsoft);
   --color-ok: var(--ok);
+  --color-onok: var(--onok);
   --color-oksoft: var(--oksoft);
   --color-warn: var(--warn);
   --color-warnsoft: var(--warnsoft);
@@ -145,9 +147,16 @@
     --app: #0a0b0d;
     --panel: #0e1014;
     --card: #15161b;
+    /* Two roles share the elevated step on this theme: a fill that only its
+       colour sets apart (a hover, the active item, a pill without a border,
+       a skeleton, a track) and a surface with an edge of its own, a border or
+       a shadow (a menu, a list, a tooltip, a button, an icon box, a bordered
+       chip, a toolbar). The light theme splits them: see html.light below. */
     --elevated: #1c1e25;
+    --raised: var(--elevated);
     --line: #24262f;
     --line2: #323542;
+    --thumbhover: #3a3e49;
     --ink: #e7e8ec;
     --muted: #9396a1;
     --faint: #62656f;
@@ -155,6 +164,7 @@
     --brandhi: #818cf8;
     --brandsoft: rgba(99, 102, 241, .14);
     --ok: #34d399;
+    --onok: #04130c;
     --oksoft: rgba(52, 211, 153, .13);
     --warn: #fbbf24;
     --warnsoft: rgba(251, 191, 36, .13);
@@ -169,9 +179,16 @@
     --app: #f6f7f9;
     --panel: #ffffff;
     --card: #ffffff;
-    --elevated: #ffffff;
+    /* Cards and panels are white here, so an elevated fill as white as them
+       vanished: the sidebar's active item, skeletons, the disk usage track,
+       pills without a border and hovers. It takes a grey step instead, while
+       a raised surface, which its border or shadow already shows, stays
+       white as it always was. */
+    --elevated: #eef0f3;
+    --raised: #ffffff;
     --line: #e6e8ec;
     --line2: #d3d6dd;
+    --thumbhover: #bcc1c9;
     --ink: #14161a;
     --muted: #5b606b;
     --faint: #8b909b;
@@ -180,10 +197,16 @@
     --warnsoft: rgba(202, 138, 4, .13);
     --runsoft: rgba(37, 99, 235, .12);
     --badsoft: rgba(220, 38, 38, .10);
-    --ok: #0f9d6e;
-    --warn: #ca8a04;
-    --run: #2563eb;
-    --bad: #dc2626;
+    /* Dark enough for text: 4.5:1 (WCAG AA) on a card, on the page, on an
+       elevated fill and inside their own soft pills on a card or the page,
+       darkened no further than that. The soft fills keep the hue they had. A
+       solid ok fill is too dark for the success button's dark text, so it
+       takes white there. */
+    --ok: #0b7652;
+    --onok: #ffffff;
+    --warn: #8b5f03;
+    --run: #225cdb;
+    --bad: #c62222;
   }
 
   /* Native controls (checkboxes, radios, the date and time pickers, number
@@ -224,7 +247,7 @@
   body { margin: 0; background: var(--app); color: var(--ink); font-family: 'Inter Variable', system-ui, sans-serif; font-feature-settings: 'cv11', 'ss01'; overflow: hidden; }
   ::-webkit-scrollbar { width: 10px; height: 10px; }
   ::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 8px; border: 3px solid transparent; background-clip: padding-box; }
-  ::-webkit-scrollbar-thumb:hover { background: #3a3e49; background-clip: padding-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--thumbhover); background-clip: padding-box; }
   ::-webkit-scrollbar-track { background: transparent; }
   .scroll-area { scrollbar-width: thin; scrollbar-color: var(--line2) transparent; }
   textarea, input { font-family: inherit; }
