@@ -251,6 +251,29 @@ test('hovers the light theme would hide also hover there', async () => {
     'the light-theme hover must be scoped to .light');
 });
 
+// A sticky table header needs a generated solid background and an inset bottom
+// divider: a dormant opacity class such as bg-elevated/95 emits no CSS, leaving
+// the header transparent with scrolling rows blurring through it in both themes,
+// and border-b on <th> scrolls away under border-collapse.
+test('sticky table headers paint a solid background and sticky divider', () => {
+  const divider = '[&_th]:shadow-[inset_0_-1px_0_var(--line)]';
+  const headers = sources.flatMap((source) =>
+    [...source.matchAll(/<thead\b[^>]*\bclassName="([^"]*)"/g)].map((m) => m[1].split(/\s+/).filter(Boolean)));
+  const sticky = headers.filter((tokens) => tokens.includes('sticky'));
+  assert.ok(sticky.length >= 3, 'expected the reports and patches sticky table headers');
+  for (const tokens of sticky) {
+    const bg = tokens.find((t) => /^bg-[a-z0-9-]+$/.test(t));
+    assert.ok(bg && generated(bg), `sticky <thead> lacks a generated solid background: ${tokens.join(' ')}`);
+    assert.ok(!tokens.some((t) => /^backdrop-blur/.test(t)), `sticky <thead> should not blur rows behind it: ${tokens.join(' ')}`);
+    assert.ok(tokens.includes(divider), `sticky <thead> lacks ${divider}: ${tokens.join(' ')}`);
+  }
+  const selector = '.' + divider.replace(/[^\w-]/g, (c) => '\\' + c) + ' th';
+  let rule;
+  postcss.parse(css).walkRules((r) => { if (r.selector === selector) rule = r; });
+  assert.ok(rule, 'the sticky header divider rule is not generated');
+  assert.equal(rule.nodes.find((n) => n.prop === '--tw-shadow')?.value, 'inset 0 -1px 0 var(--tw-shadow-color, var(--line))');
+});
+
 // WCAG 2 contrast, read from the compiled palette: Lightning CSS writes its
 // colours as 3, 6 or 8 digit hex (the last pair an alpha).
 const parseColour = (value) => {

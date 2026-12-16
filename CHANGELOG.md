@@ -42,6 +42,11 @@ tag.
   white overlay, and menu items and select options with the card or page
   colour, all white, or nearly, on the light theme's white cards and menus.
   There they now take the grey fill.
+- **Sticky table headers in Reports and Patches stay solid with a bottom line.**
+  Their `bg-elevated/95` class is left out of the build on purpose, so the
+  header had no background and blurred scrolling rows behind it in both themes,
+  and its bottom border scrolled away under `border-collapse`. The sticky
+  headers now paint the solid card colour with an inset divider line underneath.
 
 ## [0.14.1] - 2026-12-14
 

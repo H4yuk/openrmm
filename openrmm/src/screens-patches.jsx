@@ -265,7 +265,7 @@ function ComplianceTab({ navigate } = {}) {
   const entries = paged.entries;
   const sortBy = (key) => setSort((s) => ({ key, dir: s.key === key && s.dir === 'asc' ? 'desc' : 'asc' }));
   const sortTh = (key, label) => (
-    <th key={key} className={cx('font-medium py-2.5 whitespace-nowrap border-b border-line', key === 'hostname' ? 'px-4' : 'px-3')} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
+    <th key={key} className={cx('font-medium py-2.5 whitespace-nowrap', key === 'hostname' ? 'px-4' : 'px-3')} aria-sort={sort.key === key ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none'}>
       <button type="button" onClick={() => sortBy(key)} className="inline-flex items-center gap-1 hover:text-ink">
         {label}{sort.key === key && <Icon name={sort.dir === 'asc' ? 'chevdown' : 'chevright'} size={11} className={sort.dir === 'asc' ? '' : '-rotate-90'} />}
       </button>
@@ -307,7 +307,7 @@ function ComplianceTab({ navigate } = {}) {
           : (<>
             <div className="overflow-auto scroll-area max-h-[calc(100vh-260px)]">
               <table className="w-full text-[12.5px] border-collapse whitespace-nowrap">
-                <thead className="sticky top-0 bg-elevated/95 backdrop-blur-sm text-left text-faint">
+                <thead className="sticky top-0 z-10 bg-card [&_th]:shadow-[inset_0_-1px_0_var(--line)] text-left text-faint">
                   <tr>
                     {sortTh('hostname', t('patches.col.host'))}
                     {sortTh('description', t('common.description'))}
@@ -319,7 +319,7 @@ function ComplianceTab({ navigate } = {}) {
                     {sortTh('failed', t('patches.col.failed'))}
                     {sortTh('reboot_pending', t('patches.col.reboot'))}
                     {sortTh('last_scan', t('patches.col.lastScan'))}
-                    <th className="border-b border-line" />
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
@@ -427,8 +427,8 @@ function CatalogTab() {
           : (<>
             <div className="overflow-auto scroll-area max-h-[calc(100vh-260px)]">
               <table className="w-full text-[12.5px] border-collapse">
-                <thead className="sticky top-0 bg-elevated/95 backdrop-blur-sm text-left text-faint">
-                  <tr>{[t('patches.col.class'), t('patches.col.title'), t('devices.col.os'), 'KB', t('patches.col.devices'), t('patches.col.approval'), t('patches.col.reboot'), ''].map((h, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap border-b border-line">{h}</th>)}</tr>
+                <thead className="sticky top-0 z-10 bg-card [&_th]:shadow-[inset_0_-1px_0_var(--line)] text-left text-faint">
+                  <tr>{[t('patches.col.class'), t('patches.col.title'), t('devices.col.os'), 'KB', t('patches.col.devices'), t('patches.col.approval'), t('patches.col.reboot'), ''].map((h, i) => <th key={i} className="font-medium px-4 py-2.5 whitespace-nowrap">{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {pageRows.map((p) => (

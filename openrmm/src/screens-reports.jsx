@@ -241,9 +241,9 @@ function ReportsScreen() {
         ) : (
           <div className="overflow-auto scroll-area max-h-[calc(100vh-280px)]">
             <table className="w-full text-[12.5px] border-collapse">
-              <thead className="sticky top-0 z-10 bg-elevated/95 backdrop-blur-sm">
+              <thead className="sticky top-0 z-10 bg-card [&_th]:shadow-[inset_0_-1px_0_var(--line)]">
                 <tr className="text-left text-faint">
-                  {visibleCols.map((c) => <th key={c.key} className="font-medium px-4 py-2.5 whitespace-nowrap border-b border-line">{colLabel(c)}</th>)}
+                  {visibleCols.map((c) => <th key={c.key} className="font-medium px-4 py-2.5 whitespace-nowrap">{colLabel(c)}</th>)}
                 </tr>
               </thead>
               <tbody>
