@@ -19,7 +19,7 @@ const sources = await Promise.all((await readdir(path.join(root, 'src')))
 const html = await readFile(path.join(root, 'index.html'), 'utf8');
 const classTokens = new Set([...sources, html].flatMap((source) =>
   [...source.matchAll(/["'`]([^"'`\n]*)["'`]/g)].flatMap((m) => m[1].split(/\s+/)).filter(Boolean)));
-const escape = (name) => name.replace(/[/:.[\]]/g, (c) => '\\' + c);
+const escape = (name) => name.replace(/[/:.[\]#]/g, (c) => '\\' + c);
 const generated = (name) => css.includes('.' + escape(name) + ' ') || css.includes('.' + escape(name) + '{')
   || css.includes('.' + escape(name) + ':') || css.includes('.' + escape(name) + ',');
 
@@ -40,12 +40,81 @@ test('the runtime status colours are generated', () => {
 });
 
 // Tailwind 3 never rendered an opacity on the var() palette; those classes
-// stay off so the upgrade changes nothing visible.
+// stay off so the upgrade changes nothing visible. Border colours are the
+// exception, covered by the next test.
 test('the palette opacity classes Tailwind 3 never rendered stay off', () => {
-  for (const name of ['bg-elevated/40', 'hover:bg-elevated/40', 'border-warn/25', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
+  for (const name of ['bg-elevated/40', 'hover:bg-elevated/40', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
     assert.ok(classTokens.has(name), `${name} is no longer used; drop it from the dormant list`);
     assert.ok(!generated(name), `${name} is generated, which changes how the console looks`);
   }
+});
+
+// Those border colours fall back to the gray-200 default: a neutral line on
+// the light theme, which keeps it, and a near-white one on the dark theme,
+// round tinted cards, status pills and badges. Each one the console uses needs
+// a dark-theme rule ("Tinted borders" in src/styles.css) drawing that theme's
+// line colour, as the light theme draws a neutral one, and no rule that
+// reaches the light theme.
+test('palette border colours with an opacity draw the line colour on the dark theme only', () => {
+  const borders = [...classTokens].filter((name) => /^(?:[a-z-]+:)*border-(?:line2?|ok|warn|run|bad|brand|brandhi)\/\d+$/.test(name));
+  assert.ok(borders.length > 10, 'expected the console to use opacity border colours');
+  const rules = [];
+  postcss.parse(css).walkRules((rule) => { rules.push(rule); });
+  for (const name of borders) {
+    assert.match(name, /^border-[a-z0-9]+\/\d+$/, `${name} carries a variant; give it a dark-theme rule of its own and extend this test`);
+    const cls = '.' + escape(name);
+    const matching = rules.filter((rule) => rule.selectors.some((s) => s.endsWith(cls)));
+    assert.ok(matching.length > 0, `${name} has no dark-theme rule, so it draws a near-white line there`);
+    for (const rule of matching) {
+      for (const selector of rule.selectors.filter((s) => s.endsWith(cls))) {
+        assert.equal(selector, ':where(html:not(.light)) ' + cls, `${name} is styled outside the dark theme by "${selector}"`);
+      }
+      assert.equal(rule.nodes.find((node) => node.prop === 'border-color')?.value, 'var(--color-line)', `${name} does not draw the line colour`);
+    }
+  }
+});
+
+// On the dark theme a soft fill (bg-oksoft, ...) shows an element's edge by
+// itself, so the line is dropped there and kept where it is the only edge.
+// The rule has to list every tinted border class in use: a pill or card that
+// took up a new one would otherwise get a border back on the dark theme.
+test('on the dark theme a soft fill takes the place of the tinted border', () => {
+  const borders = [...classTokens].filter((name) => /^border-(?:ok|warn|run|bad|brand|brandhi)\/\d+$/.test(name));
+  const prefix = ':where(html:not(.light)) :where(.bg-oksoft, .bg-warnsoft, .bg-badsoft, .bg-runsoft, .bg-brandsoft):is(';
+  let rule;
+  postcss.parse(css).walkRules((r) => { if (r.selector.startsWith(prefix)) rule = r; });
+  assert.ok(rule, 'no dark-theme rule drops the tinted border on a soft fill');
+  assert.match(rule.nodes.find((node) => node.prop === 'border-color')?.value ?? '', /^(?:transparent|#0000)$/);
+  assert.deepEqual(rule.selector.slice(prefix.length, -1).split(/,\s*/).sort(), borders.map((name) => '.' + escape(name)).sort(),
+    'the rule must list exactly the tinted border classes the console uses');
+  // Same specificity as the line rule, so it has to come after it.
+  const lastLine = Math.max(...borders.map((name) => css.lastIndexOf(':where(html:not(.light)) .' + escape(name))));
+  assert.ok(lastLine > 0 && css.indexOf(prefix) > lastLine, 'the soft-fill rule must follow the line rule it overrides');
+});
+
+// CodeBlock, CodeEditor and OutputBlock are dark in both themes. A line inside
+// one that follows the theme (border-line, a tinted border) is near-white on
+// it in the light theme; only the outer edge, against the page, may follow it.
+test('lines inside the always-dark code surfaces keep dark colours', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  for (const name of ['CodeBlock', 'CodeEditor', 'OutputBlock']) {
+    const start = ui.indexOf(`function ${name}(`);
+    assert.ok(start >= 0, `${name} is not in src/ui.jsx`);
+    const body = ui.slice(start, ui.indexOf('\n}\n', start));
+    const themed = [...body.matchAll(/["'`\s](border-(?:line2?|ok|warn|run|bad|brand|brandhi)(?:\/\d+)?)(?=["'`\s])/g)].map((m) => m[1]);
+    assert.deepEqual(themed, ['border-line2'], `${name} draws a theme-coloured line inside its dark surface`);
+    assert.match(body, /CODE_SURFACE_LINE/, `${name} should draw its inner line with CODE_SURFACE_LINE`);
+  }
+  assert.match(ui, /const CODE_SURFACE_LINE = 'border-\[#24262f\]';/);
+  assert.ok(generated('border-[#24262f]'), 'the code surface line colour is not generated');
+});
+
+// The browser draws native controls (checkboxes, date pickers, a select's
+// list) from color-scheme, not from the palette: each theme has to declare its
+// own, or the dark theme shows light ones, such as white checkboxes.
+test('each theme declares its color-scheme for the native controls', () => {
+  assert.match(css, /:root \{\s*color-scheme: dark;\s*\}/, 'the dark theme (the default) declares no color-scheme');
+  assert.match(css, /html\.light \{\s*color-scheme: light;\s*\}/, 'the light theme declares no color-scheme');
 });
 
 // Tailwind 4 spaces children with :where(> :not(:last-child)) and no

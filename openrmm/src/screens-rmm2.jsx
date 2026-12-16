@@ -1100,7 +1100,7 @@ function ClientNode({ client, sites, groups, devices, sel, setSel, selDept, setS
           {sites.map((s) => {
             const siteDepts = (groups || []).filter((g) => g.site_id === s.id);
             return (
-              <div key={s.id} className="border-b border-line/60 last:border-0">
+              <div key={s.id} className="border-b border-line last:border-0">
                 <button onClick={() => { setSel(s.id); setSelDept && setSelDept(null); }} className={cx('w-full flex items-center gap-2.5 pl-10 pr-3.5 py-2.5 transition text-left', sel === s.id && !selDept ? 'bg-brandsoft' : 'hover:bg-elevated/40')}>
                   <Icon name="pin" size={13} className={sel === s.id && !selDept ? 'text-brandhi' : 'text-faint'} />
                   <span className={cx('flex-1 text-[12.5px]', sel === s.id && !selDept ? 'text-ink font-medium' : 'text-muted')}>{s.name}</span>
@@ -2764,7 +2764,7 @@ function ScopePicker({ scopes, setScopes, mode, setMode }) {
 }
 
 function ConfigItem({ label, value, mono }) {
-  return <div className="flex items-center justify-between py-2.5 border-b border-line/60 last:border-0"><span className="text-[12.5px] text-muted">{label}</span><span className={cx('text-[12.5px] text-ink font-medium', mono && 'mono')}>{value}</span></div>;
+  return <div className="flex items-center justify-between py-2.5 border-b border-line last:border-0"><span className="text-[12.5px] text-muted">{label}</span><span className={cx('text-[12.5px] text-ink font-medium', mono && 'mono')}>{value}</span></div>;
 }
 // RustDesk can be the default only while it is on: the server refuses the
 // combination, since every session started without a provider would fail.

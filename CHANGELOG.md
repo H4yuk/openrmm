@@ -15,6 +15,22 @@ tag.
   view the viewer picks does that now. The console smoke test answers sites
   and groups late to cover it; this was also why its list paging step failed
   now and then in CI.
+- **The dark theme no longer draws near-white borders.** Palette border colours
+  with an opacity, such as `border-ok/25`, are left out of the build on purpose
+  and fell back to Tailwind's gray-200: a near-white line on the dark theme
+  around summary cards, status pills, badges and the assistant's prompt, and
+  between table rows. On the dark theme they now draw the theme's line colour,
+  or no border where the element's soft fill already shows its edge. The light
+  theme looks as before.
+- **Code blocks keep a dark line under their header on the light theme.** Code
+  blocks, the script editor and command output are dark in both themes, but the
+  line under their header followed the theme and drew a near-white stroke
+  across them on the light theme, as did the border of the dry-run badge.
+- **Native controls follow the dark theme.** The console declared no
+  `color-scheme`, so on the dark theme the browser drew checkboxes and radio
+  buttons as bright white squares, date and time pickers with a black icon on a
+  dark field, and number spinners, open select lists and Firefox's scrollbars in
+  their light look.
 
 ## [0.14.1] - 2026-12-14
 
