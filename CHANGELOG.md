@@ -8,6 +8,13 @@ tag.
 
 ### Fixed
 
+- **A page turned on Devices before the sites and groups loaded no longer
+  jumps back to page 1.** When sites and groups answer after the devices, the
+  list becomes the organization tree a moment later, and that switch started
+  the list again at page 1, as if the viewer had picked another view. Only a
+  view the viewer picks does that now. The console smoke test answers sites
+  and groups late to cover it; this was also why its list paging step failed
+  now and then in CI.
 - **The dark theme no longer draws near-white borders.** Palette border colours
   with an opacity, such as `border-ok/25`, are left out of the build on purpose
   and fell back to Tailwind's gray-200: a near-white line on the dark theme
