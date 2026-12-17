@@ -18,7 +18,8 @@ tag.
   (`scripts/sign-macos-agent.sh`, `make agent-dist-darwin`). A profile can
   then grant `SystemPolicyAllFiles` to `/usr/local/libexec/openrmm/rmm-agent`
   with `identifier "io.openrmm.agent"`; see "Full Disk Access on macOS (MDM)"
-  in `docs/02-getting-started.md`.
+  in `docs/02-getting-started.md`. Thanks to ryantgrimes for the contribution
+  in [#386](https://github.com/openrmm-project/openrmm/pull/386).
 - **The macOS agent comes signed or ad hoc, like the remote-desktop bundle.**
   Each release also publishes `rmm-agent-darwin-<arch>.adhoc`, the same agent
   signed ad hoc under `io.openrmm.agent`. A Mac installed with
@@ -30,7 +31,8 @@ tag.
   check after upgrading, then switches. The console's install command calls the
   choice "Code signature (agent and remote desktop)". `make agent-dist`, which
   has no `codesign`, publishes the `.adhoc` name as a copy, so a build without a
-  Mac still serves every Mac its update.
+  Mac still serves every Mac its update
+  ([#386](https://github.com/openrmm-project/openrmm/pull/386)).
 
 ## [0.14.2] - 2026-12-16
 
