@@ -406,9 +406,18 @@ jobs:
             grep -q 'Identifier=io.openrmm.agent' "$RUNNER_TEMP/agent-$arch"
             # Same failure the sidecar check above guards against: a silent fall
             # back to ad hoc would bind every MDM grant to a single build.
-            if [ "$HAS_APPLE_SIGNING" = true ] && grep -q 'Signature=adhoc' "$RUNNER_TEMP/agent-$arch"; then
-              echo "rmm-agent-darwin-$arch is ad-hoc signed: the identity was not used" >&2
-              exit 1
+            if [ "$HAS_APPLE_SIGNING" = true ]; then
+              if grep -q 'Signature=adhoc' "$RUNNER_TEMP/agent-$arch"; then
+                echo "rmm-agent-darwin-$arch is ad-hoc signed: the identity was not used" >&2
+                exit 1
+              fi
+              # The requirement an MDM profile pins must follow the certificate.
+              codesign -d -r- "rmm-agent-darwin-$arch" > "$RUNNER_TEMP/agent-$arch.req" 2>&1
+              grep -qE 'certificate (root|leaf)' "$RUNNER_TEMP/agent-$arch.req"
+              if grep -q 'cdhash' "$RUNNER_TEMP/agent-$arch.req"; then
+                echo "rmm-agent-darwin-$arch's requirement is bound to this build, not to the certificate" >&2
+                exit 1
+              fi
             fi
             # And the opt-out must really opt out, with or without an identity.
             codesign -dvv "rmm-agent-darwin-$arch.adhoc" > "$RUNNER_TEMP/agent-$arch.adhoc" 2>&1

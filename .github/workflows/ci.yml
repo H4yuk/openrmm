@@ -214,14 +214,31 @@ jobs:
           set -eux
           make agent-dist-darwin
           for arch in arm64 amd64; do
-            codesign -dvv "deploy/public/rmm-agent-darwin-$arch" 2>&1 | grep -q 'Identifier=io.openrmm.agent'
+            codesign -dvv "deploy/public/rmm-agent-darwin-$arch" > "$RUNNER_TEMP/agent-$arch" 2>&1
+            grep -q 'Identifier=io.openrmm.agent' "$RUNNER_TEMP/agent-$arch"
             codesign --verify --strict -R='identifier "io.openrmm.agent"' "deploy/public/rmm-agent-darwin-$arch"
+            # With the repository's identity, the failure worth catching is the
+            # one the bundle check below catches: a silent fall back to ad hoc.
+            # The agent still builds and verifies, but an MDM grant written for
+            # the certificate would no longer cover it.
+            if [ "$HAS_APPLE_SIGNING" = true ]; then
+              if grep -q 'Signature=adhoc' "$RUNNER_TEMP/agent-$arch"; then
+                echo "rmm-agent-darwin-$arch is ad-hoc signed: the identity was not used" >&2
+                exit 1
+              fi
+              codesign -d -r- "deploy/public/rmm-agent-darwin-$arch" > "$RUNNER_TEMP/agent-$arch.req" 2>&1
+              grep -qE 'certificate (root|leaf)' "$RUNNER_TEMP/agent-$arch.req"
+              if grep -q 'cdhash' "$RUNNER_TEMP/agent-$arch.req"; then
+                echo "rmm-agent-darwin-$arch's requirement is bound to this build, not to the certificate" >&2
+                exit 1
+              fi
+            fi
             # The variant for Macs installed with --macos-bundle adhoc.
             codesign -dvv "deploy/public/rmm-agent-darwin-$arch.adhoc" > "$RUNNER_TEMP/agent-$arch.adhoc" 2>&1
             grep -q 'Signature=adhoc' "$RUNNER_TEMP/agent-$arch.adhoc"
             codesign --verify --strict -R='identifier "io.openrmm.agent"' "deploy/public/rmm-agent-darwin-$arch.adhoc"
           done
-          file deploy/public/rmm-agent-darwin-amd64 | grep -q 'x86_64'
+          file -b deploy/public/rmm-agent-darwin-amd64 | grep -q 'x86_64'
           # The signed agent still starts: -h prints its usage without a server.
           deploy/public/rmm-agent-darwin-arm64 -h 2>&1 | grep -q -- '-server'
       - name: Both slices start on macOS 12
@@ -290,6 +307,14 @@ jobs:
         with:
           name: rmm-remote-darwin
           path: dist/rmm-remote-darwin-*
+          retention-days: 7
+      # The signed agents as well, so a build can be tried on a real Mac before
+      # a release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: rmm-agent-darwin
+          path: deploy/public/rmm-agent-darwin-*
+          if-no-files-found: error
           retention-days: 7
       - name: Remove the signing keychain
         if: always() && env.HAS_APPLE_SIGNING == 'true'
