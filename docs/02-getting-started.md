@@ -235,8 +235,27 @@ signed|adhoc`, see
 | Full Disk Access allowed by hand in System Settings | kept across agent updates | lost at every agent update, to be allowed again |
 
 The `CodeRequirement` in the payload above names only the identifier, which
-both variants carry. A stricter requirement that also names the certificate
-matches the signed variant only.
+both variants carry, as does any binary signed ad hoc under that name. Only root
+can write the agent's path, and root can already replace the agent, so this
+opens no new way in. Where every Mac takes the signed variant, name the
+certificate as well; the grant then matches the signed variant only. For the
+project's releases the requirement is:
+
+```text
+identifier "io.openrmm.agent" and certificate root = H"a2fb72d51927bc7b5157a3d4b61d89a393ddb029"
+```
+
+It is what `codesign -d -r-` prints for a signed agent, and what macOS records
+when Full Disk Access is allowed to that agent by hand. A build signed with
+another identity names that identity instead.
+
+Switching a Mac between the variants changes the agent's identity. Full Disk
+Access allowed by hand to one variant does not apply to the other, and macOS
+can replace the entry with a denial bound to the variant that asked. macOS never
+asks for Full Disk Access: remove the agent's entry under System Settings >
+Privacy & Security > Full Disk Access and add
+`/usr/local/libexec/openrmm/rmm-agent` again. A grant from an MDM payload that
+names only the identifier covers both variants.
 
 Agents from earlier releases carry no such identifier. The Intel agent is
 unsigned, and macOS applies an MDM grant only to signed code. The Apple Silicon

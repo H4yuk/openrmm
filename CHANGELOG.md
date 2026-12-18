@@ -32,7 +32,7 @@ tag.
   choice "Code signature (agent and remote desktop)". `make agent-dist`, which
   has no `codesign`, publishes the `.adhoc` name as a copy, so a build without a
   Mac still serves every Mac its update
-  ([#386](https://github.com/openrmm-project/openrmm/pull/386)).
+  ([#402](https://github.com/openrmm-project/openrmm/pull/402)).
 
 ## [0.14.2] - 2026-12-16
 

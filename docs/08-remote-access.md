@@ -820,8 +820,10 @@ with different consequences:
    The choice is written to `/etc/rmm-agent/remote-bundle` and **stays with the
    endpoint**: a reinstall that does not pass `--macos-bundle` keeps it, because
    switching variants is itself an identity change and costs every grant on
-   that Mac. To switch deliberately, reinstall with the other value; the
-   operator is asked for the permissions once. Linux and Windows accept the
+   that Mac. To switch deliberately, reinstall with the other value. The
+   operator is asked for the sidecar's permissions once, and Full Disk Access
+   allowed by hand to the agent has to be allowed again, since macOS never asks
+   for it. Linux and Windows accept the
    flag and ignore it, so one install command serves a mixed fleet.
    `RMM_MACOS_ADHOC_BUNDLE=false` takes the choice out of the console's install
    command, for a managed service whose Macs all take the signed bundle; the
