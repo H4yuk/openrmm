@@ -34,6 +34,16 @@ tag.
   Mac still serves every Mac its update
   ([#402](https://github.com/openrmm-project/openrmm/pull/402)).
 
+### Changed
+
+- **The console image is built on nginx 1.30.9 (Alpine 3.24).** Its previous
+  base, `nginx:1.29-alpine`, is no longer rebuilt upstream; 1.30 is the
+  current stable line. Builds from source (`deploy/docker-compose.prod.yml`),
+  `deploy/.env.example` and the configuration checks in CI had stayed on
+  nginx 1.27.5 and now use the same image as the release, and CI checks that
+  each image is pinned the same way everywhere
+  ([#403](https://github.com/openrmm-project/openrmm/pull/403)).
+
 ## [0.14.2] - 2026-12-16
 
 ### Changed
