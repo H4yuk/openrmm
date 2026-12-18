@@ -6,6 +6,34 @@ tag.
 
 ## [Unreleased]
 
+### Added
+
+- **The macOS agents are signed as `io.openrmm.agent`, so an MDM can grant them
+  Full Disk Access.** Go's linker left the Intel agent unsigned and signed the
+  Apple Silicon one ad hoc as `a.out`, an identifier every Go binary shares.
+  macOS applies an MDM privacy grant only to signed code, named by a requirement
+  the code must still meet after it updates. The release now builds both macOS
+  agents on the macOS runner and signs them under `io.openrmm.agent`, with the
+  repository's signing identity when it has one
+  (`scripts/sign-macos-agent.sh`, `make agent-dist-darwin`). A profile can
+  then grant `SystemPolicyAllFiles` to `/usr/local/libexec/openrmm/rmm-agent`
+  with `identifier "io.openrmm.agent"`; see "Full Disk Access on macOS (MDM)"
+  in `docs/02-getting-started.md`. Thanks to ryantgrimes for the contribution
+  in [#386](https://github.com/openrmm-project/openrmm/pull/386).
+- **The macOS agent comes signed or ad hoc, like the remote-desktop bundle.**
+  Each release also publishes `rmm-agent-darwin-<arch>.adhoc`, the same agent
+  signed ad hoc under `io.openrmm.agent`. A Mac installed with
+  `install.sh --macos-bundle adhoc` now takes that agent too, at install and at
+  every self-update, so nothing on it depends on the project's certificate; the
+  choice is the one already recorded in `/etc/rmm-agent/remote-bundle`, and the
+  default stays the signed agent under its earlier name. A Mac that chose
+  `adhoc` before this release runs the signed agent until its first update
+  check after upgrading, then switches. The console's install command calls the
+  choice "Code signature (agent and remote desktop)". `make agent-dist`, which
+  has no `codesign`, publishes the `.adhoc` name as a copy, so a build without a
+  Mac still serves every Mac its update
+  ([#402](https://github.com/openrmm-project/openrmm/pull/402)).
+
 ## [0.14.2] - 2026-12-16
 
 ### Changed
