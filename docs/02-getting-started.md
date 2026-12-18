@@ -249,6 +249,10 @@ It is what `codesign -d -r-` prints for a signed agent, and what macOS records
 when Full Disk Access is allowed to that agent by hand. A build signed with
 another identity names that identity instead.
 
+The price of naming the certificate: if the project ever replaces it, the next
+agent update no longer meets the requirement, and the Mac loses Full Disk
+Access, without asking, until the profile names the new certificate.
+
 Switching a Mac between the variants changes the agent's identity. Full Disk
 Access allowed by hand to one variant does not apply to the other, and macOS
 can replace the entry with a denial bound to the variant that asked. macOS never

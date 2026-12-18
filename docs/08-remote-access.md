@@ -815,7 +815,7 @@ with different consequences:
    |---|---|---|
    | Privacy grants across sidecar updates | kept | asked again on every update |
    | Full Disk Access allowed by hand, across agent updates | kept | lost on every update, to be allowed again |
-   | Depends on the project's certificate | yes — if it is ever lost or replaced, every Mac on it is asked once | no |
+   | Depends on the project's certificate | yes — if it is ever lost or replaced, every Mac on it loses its grants once | no |
 
    The choice is written to `/etc/rmm-agent/remote-bundle` and **stays with the
    endpoint**: a reinstall that does not pass `--macos-bundle` keeps it, because
