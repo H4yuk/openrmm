@@ -97,7 +97,7 @@ function ToastProvider({ children }) {
           const c = note.kind === 'success' ? 'ok' : note.kind === 'error' ? 'bad' : 'run';
           const icon = note.kind === 'success' ? 'approve' : note.kind === 'error' ? 'alert' : 'info';
           return (
-            <div key={note.id} className="animate-slide-in flex gap-3 items-start rounded-xl border border-line bg-elevated/95 backdrop-blur-sm px-3.5 py-3 shadow-2xl shadow-black/40">
+            <div key={note.id} className="animate-slide-in flex gap-3 items-start rounded-xl border border-line bg-raised px-3.5 py-3 shadow-2xl shadow-black/40">
               <span className={`mt-0.5 text-${c}`}><Icon name={icon} size={17} /></span>
               <div className="min-w-0 flex-1">
                 <div className="text-[13px] font-semibold text-ink">{note.title}</div>

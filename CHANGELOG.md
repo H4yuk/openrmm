@@ -54,6 +54,12 @@ tag.
   ([#404](https://github.com/openrmm-project/openrmm/pull/404),
   [#405](https://github.com/openrmm-project/openrmm/pull/405)).
 
+### Fixed
+
+- **Notifications have a solid background.** They asked for a translucent fill
+  that the build leaves out, so a notification was see-through over the page
+  behind it. They now use the solid fill of menus and tooltips.
+
 ## [0.14.2] - 2026-12-16
 
 ### Changed

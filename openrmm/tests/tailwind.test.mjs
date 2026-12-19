@@ -153,6 +153,17 @@ test('floating surfaces use the raised colour, not the elevated fill', () => {
     'expected the menu, the select list and the tooltip to use bg-raised');
 });
 
+// Toast notifications float over arbitrary page content: bg-elevated/95 stayed
+// dormant, leaving them transparent with blurred text behind them.
+test('toast notifications paint a solid raised surface without blur', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  const start = ui.indexOf('function ToastProvider(');
+  const body = ui.slice(start, ui.indexOf('\n}\n', start));
+  assert.doesNotMatch(body, /bg-elevated\/95|backdrop-blur/);
+  assert.match(body, /animate-slide-in[^"]*bg-raised/);
+  assert.ok(!classTokens.has('bg-elevated/95'), 'bg-elevated/95 should no longer be used');
+});
+
 // A button rests on the raised colour, white on the light theme as it always
 // was there; only an active or hovered one may take the grey elevated fill.
 test('buttons rest on the raised colour, not the elevated fill', async () => {
