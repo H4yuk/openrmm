@@ -87,6 +87,11 @@ tag.
   cut the labels of its company, site and department filters, and the
   reliability fields of a new check were cramped. Both dialogs are wider and the
   filters show their labels whole.
+- **Changing or resetting a password lists the rules.** Change password and the
+  reset screen only checked the length, so a password the server refuses failed
+  on submit with an error in English. They now list the rules with a tick or a
+  cross, as the create-user form does. Editing a user's email address also
+  checks a new address before saving it.
 
 ## [0.14.2] - 2026-12-16
 

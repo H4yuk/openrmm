@@ -1898,17 +1898,57 @@ function LanguagePicker() {
   );
 }
 
+// PasswordFieldLabel is the label of a new-password field, with "Meets the
+// requirements." beside it once the password passes every rule.
+function PasswordFieldLabel({ children, met }) {
+  return (
+    <span className="flex items-center gap-1">
+      {children}
+      {met && <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-ok"><Icon name="approve" size={11} strokeWidth={2.3} />{t('pw.ok')}</span>}
+    </span>
+  );
+}
+
+// PasswordRules lists the server's password rules under a new-password field:
+// grey while the field is empty, then a tick or a cross on each. The rules few
+// passwords break (the username, a common password) appear only when broken.
+// Creating a user, changing your own password and the signed-out reset screen
+// all use it, so the three forms ask for the same thing in the same words.
+function PasswordRules({ id, password, username = '', active }) {
+  const sameAsUser = !!password && !!username && password.toLowerCase() === username.toLowerCase();
+  const common = !!password && isCommonPassword(password);
+  return (
+    <ul id={id} aria-live="polite" className="mt-1.5 space-y-1 text-[11.5px]">
+      {passwordChecks(password).map((rule) => (
+        <li key={rule.key} className={cx('flex items-center gap-1.5', !active ? 'text-muted' : (rule.ok ? 'text-ok' : 'text-bad'))}>
+          <Icon name={!active ? 'dot' : (rule.ok ? 'approve' : 'close')} size={12} strokeWidth={active ? 2.2 : 1.7} className="shrink-0" />
+          <span>{rule.label}</span>
+          {rule.key === 'min' && password.length > 0 && !rule.ok && <span className="tabular">({[...password].length}/12)</span>}
+        </li>
+      ))}
+      {sameAsUser && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.notUsername')}</span></li>}
+      {common && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.common')}</span></li>}
+    </ul>
+  );
+}
+
 // ChangePasswordCard lets the CURRENT user change their own password (self-service,
-// any role). Verifies the current password server-side and enforces a minimum length.
+// any role). The server verifies the current password and holds the new one to
+// the same rules as a new account's, without the username rule
+// (changePassword in internal/api/api_auth.go), so the form lists them as you
+// type instead of failing on submit.
 function ChangePasswordCard() {
   const toast = useToast();
   const [cur, setCur] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
-  const tooShort = next.length > 0 && next.length < 12;
+  const nextErr = passwordProblem(next);
+  // An empty field is not an error: the rules turn red or green only once
+  // something is typed, and the button stays off until they all pass.
+  const nextActive = next.length > 0;
   const mismatch = confirm.length > 0 && next !== confirm;
-  const canSubmit = cur && next.length >= 12 && next === confirm && !busy;
+  const canSubmit = cur && !nextErr && next === confirm && !busy;
 
   const submit = async () => {
     if (!canSubmit) return;
@@ -1930,12 +1970,16 @@ function ChangePasswordCard() {
       <div className="text-[12.5px] text-muted mb-3">{t('pwd.hint')}</div>
       <div className="space-y-2.5 max-w-md">
         <Field label={t('pwd.current')}><Input type="password" value={cur} onChange={(e) => setCur(e.target.value)} autoComplete="current-password" placeholder="••••••••" /></Field>
-        <Field label={t('auth.new.password')} hint={tooShort ? t('auth.new.tooShort') : undefined}>
-          <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" placeholder="••••••••" className={tooShort ? 'border-bad' : ''} />
+        <Field label={<PasswordFieldLabel met={next.length > 0 && !nextErr}><span>{t('auth.new.password')}</span></PasswordFieldLabel>}>
+          <Input type="password" value={next} onChange={(e) => setNext(e.target.value)} autoComplete="new-password" placeholder="••••••••"
+            aria-invalid={!!nextErr && nextActive} aria-describedby="change-password-rules" />
+          <PasswordRules id="change-password-rules" password={next} active={nextActive} />
         </Field>
-        <Field label={t('auth.new.confirm')} hint={mismatch ? t('pwd.mismatch') : undefined}>
+        <Field label={t('auth.new.confirm')}>
           <Input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="••••••••"
-            onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} className={mismatch ? 'border-bad' : ''} />
+            aria-invalid={mismatch} aria-describedby={mismatch ? 'change-password-mismatch' : undefined}
+            onKeyDown={(e) => { if (e.key === 'Enter') submit(); }} />
+          {mismatch && <div id="change-password-mismatch" aria-live="polite" className="mt-1.5 flex items-center gap-1.5 text-[11.5px] text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pwd.mismatch')}</span></div>}
         </Field>
         <Button variant="primary" icon="key" loading={busy} disabled={!canSubmit} onClick={submit}>{t('pwd.title')}</Button>
       </div>
@@ -2277,15 +2321,14 @@ function UsersPanel({ canAdmin }) {
   const trimmedEmail = newEmail.trim();
   const usernameTaken = !!trimmedUsername && users.some((u) => u.username === trimmedUsername);
   const usernameErr = !trimmedUsername ? t('users.enterUsername') : (usernameTaken ? t('users.usernameTaken') : '');
-  const pwRules = passwordChecks(password);
-  const pwSameAsUser = !!password && !!trimmedUsername && password.toLowerCase() === trimmedUsername.toLowerCase();
-  const pwCommon = !!password && isCommonPassword(password);
   const pwErr = passwordProblem(password, trimmedUsername);
   const emailTaken = canEmail && !!trimmedEmail && users.some((u) => (u.email || '').toLowerCase() === trimmedEmail.toLowerCase());
   const emailErr = canEmail ? (emailProblem(trimmedEmail) || (emailTaken ? t('users.emailTaken') : '')) : '';
   const createScopeMissing = newRole !== 'admin' && scopeIncomplete(scopeMode, scopes);
   const createBlockReason = usernameErr || pwErr || emailErr || (createScopeMissing ? t('users.selectScope') : '');
   const showUsernameErr = !!usernameErr && (createTouched.username || usernameTaken);
+  // Leaving the password field empty is not an error; trying to create the
+  // user with it empty is (create() marks every field).
   const pwActive = password.length > 0 || createTouched.password;
   const showPasswordErr = !!pwErr && pwActive;
   const showEmailErr = !!emailErr && (createTouched.email || emailTaken);
@@ -2307,9 +2350,19 @@ function UsersPanel({ canAdmin }) {
     }
   };
   // Setting someone else's address is an onboarding convenience: a technician
-  // should hear about their devices before their first sign-in.
+  // should hear about their devices before their first sign-in. A new address
+  // is checked as on the create form: blank turns their email off, anything
+  // else must look like an address that no other user already has. The address
+  // they already have is left alone, even one the stricter console check would
+  // refuse (a domain without a dot, which the server accepts).
+  const editEmailValue = (editEmail?.value || '').trim();
+  const editEmailChanged = !!editEmail && editEmailValue.toLowerCase() !== (editEmail.user?.email || '').toLowerCase();
+  const editEmailTaken = editEmailChanged && !!editEmailValue && users.some((u) => u.id !== editEmail.user.id && (u.email || '').toLowerCase() === editEmailValue.toLowerCase());
+  const editEmailErr = editEmailChanged ? (emailProblem(editEmailValue) || (editEmailTaken ? t('users.emailTaken') : '')) : '';
+  const showEditEmailErr = !!editEmailErr && (!!editEmail?.touched || editEmailTaken);
   const saveEmail = async () => {
-    if (!editEmail) return;
+    if (!editEmail || emailBusy) return;
+    if (editEmailErr) { setEditEmail((s) => ({ ...s, touched: true })); return; }
     setEmailBusy(true);
     try {
       await api.setUserEmail(editEmail.user.id, editEmail.value.trim());
@@ -2456,29 +2509,17 @@ function UsersPanel({ canAdmin }) {
               </div>
             </Field>
             <Field label={
-              <span className="flex items-center gap-1">
+              <PasswordFieldLabel met={password.length > 0 && !pwErr}>
                 <span>{t('users.password')}<span className="text-bad ml-0.5" aria-hidden="true">*</span></span>
-                {password.length > 0 && !pwErr && <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-ok"><Icon name="approve" size={11} strokeWidth={2.3} />{t('pw.ok')}</span>}
-              </span>
+              </PasswordFieldLabel>
             }>
               <Input type="password" value={password} required autoComplete="new-password"
                 placeholder={t('users.passwordPlaceholder')}
                 aria-invalid={showPasswordErr} aria-describedby="create-user-password-hint"
                 onChange={(e) => { setPassword(e.target.value); clearCreateError(); }}
-                onBlur={() => touchCreate('password')}
                 onKeyDown={(e) => { if (e.key === 'Enter') create(); }}
                 className={showPasswordErr ? 'border-bad' : ''} />
-              <ul id="create-user-password-hint" aria-live="polite" className="mt-1.5 space-y-1 text-[11.5px]">
-                {pwRules.map((rule) => (
-                  <li key={rule.key} className={cx('flex items-center gap-1.5', !pwActive ? 'text-muted' : (rule.ok ? 'text-ok' : 'text-bad'))}>
-                    <Icon name={!pwActive ? 'dot' : (rule.ok ? 'approve' : 'close')} size={12} strokeWidth={pwActive ? 2.2 : 1.7} className="shrink-0" />
-                    <span>{rule.label}</span>
-                    {rule.key === 'min' && password.length > 0 && !rule.ok && <span className="tabular">({[...password].length}/12)</span>}
-                  </li>
-                ))}
-                {pwSameAsUser && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.notUsername')}</span></li>}
-                {pwCommon && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.common')}</span></li>}
-              </ul>
+              <PasswordRules id="create-user-password-hint" password={password} username={trimmedUsername} active={pwActive} />
             </Field>
             {/* Offered only to operators who may set it — the backend rejects an
                 address from anyone without users.email.manage. */}
@@ -2511,10 +2552,16 @@ function UsersPanel({ canAdmin }) {
         <div className="p-5">
           <div className="text-[15px] font-semibold text-ink mb-1">{t('users.emailAddress')}</div>
           <div className="text-[12px] text-muted mb-4">{t('users.emailFor', { user: editEmail?.user?.username || '' })}</div>
-          <Field label={t('users.emailAddress')} hint={t('users.emailResetHint')}>
+          <Field label={t('users.emailAddress')}>
             <Input type="email" value={editEmail?.value || ''} autoFocus autoComplete="off" placeholder="tech@company.com"
+              aria-invalid={showEditEmailErr} aria-describedby="edit-user-email-hint"
               onChange={(e) => setEditEmail((s) => ({ ...s, value: e.target.value }))}
+              onBlur={() => setEditEmail((s) => (s && !s.touched ? { ...s, touched: true } : s))}
               onKeyDown={(e) => { if (e.key === 'Enter') saveEmail(); }} />
+            <div id="edit-user-email-hint" aria-live="polite" className={cx('mt-1.5 text-[11.5px]', showEditEmailErr ? 'flex items-center gap-1.5 text-bad' : 'text-muted')}>
+              {showEditEmailErr && <Icon name="alert" size={12} className="shrink-0" />}
+              <span>{showEditEmailErr ? editEmailErr : t('users.emailResetHint')}</span>
+            </div>
           </Field>
           {/* The reset destination is an authentication factor, so a change to an
               address that already exists is worth a beat of hesitation. */}
@@ -2524,7 +2571,7 @@ function UsersPanel({ canAdmin }) {
               <div className="text-[11.5px] text-muted">{t('users.emailMoveWarning')}</div>
             </div>
           )}
-          <div className="flex justify-end gap-2 mt-5"><Button variant="ghost" onClick={() => setEditEmail(null)} disabled={emailBusy}>{t('action.cancel')}</Button><Button variant="primary" loading={emailBusy} onClick={saveEmail}>{t('users.saveAddress')}</Button></div>
+          <div className="flex justify-end gap-2 mt-5"><Button variant="ghost" onClick={() => setEditEmail(null)} disabled={emailBusy}>{t('action.cancel')}</Button><Button variant="primary" loading={emailBusy} onClick={saveEmail} disabled={emailBusy || showEditEmailErr}>{t('users.saveAddress')}</Button></div>
         </div>
       </Modal>
       <Modal open={!!editMesh} onClose={() => { if (!meshBusy) setEditMesh(null); }} width="max-w-md">
@@ -3342,3 +3389,7 @@ function EnrollPanel({ canAdmin }) {
 }
 
 window.SettingsScreen = SettingsScreen;
+// The signed-out reset screen (app.jsx) asks for a new password too.
+window.passwordProblem = passwordProblem;
+window.PasswordFieldLabel = PasswordFieldLabel;
+window.PasswordRules = PasswordRules;
