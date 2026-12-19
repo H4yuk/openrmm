@@ -3,6 +3,7 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
+import vm from 'node:vm';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -215,4 +216,76 @@ test('the user disable confirmation lives in the panel that owns its state', asy
   const tokensPanel = source.slice(source.indexOf('function APITokensPanel('), source.indexOf('function SettingsScreen('));
   assert.doesNotMatch(tokensPanel, /confirmDisable/,
     'APITokensPanel must not reference the users panel state');
+});
+
+test('user creation validation helpers mirror backend password and email rules', async () => {
+  const source = await readFile(path.join(root, 'src/screens-rmm2.jsx'), 'utf8');
+  const start = source.indexOf('// Mirrors passwordProblem');
+  const end = source.indexOf('function UsersPanel(');
+  assert.ok(start > 0 && end > start, 'could not locate user validation helpers');
+  const sandbox = { t: (key) => key };
+  vm.createContext(sandbox);
+  vm.runInContext(source.slice(start, end), sandbox, { filename: 'user-validation.js' });
+  const { isCommonPassword, passwordChecks, passwordProblem, emailProblem } = sandbox;
+
+  assert.equal(passwordProblem(''), 'pw.enter');
+  assert.equal(passwordProblem('Ab!45678901'), 'pw.min');
+  assert.equal(passwordProblem('A!' + '😀'.repeat(9)), 'pw.min');
+  assert.equal(passwordProblem('A!' + '😀'.repeat(10)), '');
+  assert.equal(passwordProblem('alllowercase!1'), 'pw.upper');
+  assert.equal(passwordProblem('žlowercase123!'), 'pw.upper');
+  assert.equal(passwordProblem('Žlowercase123!'), '');
+  assert.equal(passwordProblem('Дlowercase123!'), '');
+  assert.equal(passwordProblem('NoSymbolHere12'), 'pw.symbol');
+  assert.equal(passwordProblem('Tech@Company1', 'tech@company1'), 'pw.notUsername');
+  assert.equal(passwordProblem('Tech@Company1', 'other@company1'), '');
+  assert.equal(passwordProblem('StrongPass!12'), '');
+
+  for (const common of ['passwordpassword', 'PasswordPassword', '123456789012', 'QWERTYUIOP12']) {
+    assert.equal(isCommonPassword(common), true, `expected common password: ${common}`);
+  }
+  assert.equal(isCommonPassword('StrongPass!12'), false);
+
+  assert.deepEqual(JSON.parse(JSON.stringify(passwordChecks('Short1'))), [
+    { key: 'min', label: 'pw.min', ok: false },
+    { key: 'upper', label: 'pw.reqUpper', ok: true },
+    { key: 'symbol', label: 'pw.reqSymbol', ok: false },
+  ]);
+  assert.deepEqual(JSON.parse(JSON.stringify(passwordChecks('StrongPass!12').map((r) => r.ok))), [true, true, true]);
+
+  for (const ok of ['', '   ', 'ops@example.test', 'ops+alerts@example.test', '  ops@company.com.br  ']) {
+    assert.equal(emailProblem(ok), '', `expected valid/optional email: ${JSON.stringify(ok)}`);
+  }
+  for (const bad of [
+    'ops', 'ops@', '@example.com', 'ops@company', 'ops@a@example.test',
+    'Ops <ops@example.test>', 'ops@example.test\r\nBcc: attacker@evil.test',
+    'ops @example.test', '.ops@example.com', 'ops.@example.com', 'ops..a@example.com',
+    'ops@.example.com', 'ops@example.com.', 'ops@example..com',
+    'a'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com',
+  ]) {
+    assert.equal(emailProblem(bad), 'users.invalidEmail', `expected invalid email: ${JSON.stringify(bad)}`);
+  }
+});
+
+test('create user modal shows readable inline feedback, checklist and server errors', async () => {
+  const source = await readFile(path.join(root, 'src/screens-rmm2.jsx'), 'utf8');
+  const usersPanel = source.slice(source.indexOf('function UsersPanel('), source.indexOf('function RolesPanel('));
+  const modal = usersPanel.slice(usersPanel.indexOf('<Modal open={creating}'), usersPanel.indexOf('</Modal>') + 8);
+
+  assert.doesNotMatch(modal, /\btext-faint\b/, 'create user modal feedback must not use low-contrast text-faint');
+  assert.match(modal, /role="alert"[^>]*border-bad\/30 bg-badsoft[^>]*text-bad/);
+  assert.match(modal, /aria-invalid=\{showUsernameErr\}/);
+  assert.match(modal, /aria-invalid=\{showPasswordErr\}/);
+  assert.match(modal, /aria-invalid=\{showEmailErr\}/);
+  assert.match(modal, /create-user-password-hint/);
+  assert.match(modal, /pwRules\.map/);
+  const scopePicker = source.slice(source.indexOf('function ScopePicker('));
+  assert.doesNotMatch(modal, /users\.selectScope/, 'ScopePicker already renders scope.mustSelect in text-bad');
+  assert.match(scopePicker, /text-bad[^"]*flex[^>]*><Icon name="alert" size=\{14\} className="mt-0\.5 shrink-0" \/>.*scope\.mustSelect/);
+  assert.match(scopePicker, /text-\[11\.5px\] text-muted">\{t\('scope\.union'\)\}/);
+  assert.match(modal, /if \(e\.key === 'Enter'\) create\(\);/);
+  assert.match(modal, /loading=\{createBusy\}/);
+  assert.match(modal, /disabled=\{[^}]*createBusy[^}]*usernameErr[^}]*pwErr[^}]*emailErr[^}]*scopeIncomplete\(scopeMode, scopes\)/);
+  assert.match(usersPanel, /username: trimmedUsername/);
+  assert.match(usersPanel, /setCreateError\(e\.message[\s\S]*?usersQ\.refetch\(\)/);
 });

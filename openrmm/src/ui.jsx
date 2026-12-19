@@ -228,8 +228,15 @@ function Field({ label, hint, children, className = '' }) {
     </label>
   );
 }
-const inputCls = 'w-full h-9 rounded-lg bg-app border border-line2 px-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 focus:ring-run/70 transition';
-function Input(props) { return <input {...props} className={cx(inputCls, props.className)} />; }
+const inputBaseCls = 'w-full h-9 rounded-lg bg-app border px-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 transition';
+const inputCls = `${inputBaseCls} border-line2 focus:ring-run/70`;
+// Swap out border-line2 and focus:ring-run/70 when aria-invalid is true: in
+// Tailwind 4 .border-bad and .focus\:ring-bad\/70 emit before them and lose the
+// cascade when both classes sit on the same input.
+function Input(props) {
+  const invalid = props['aria-invalid'] === true || props['aria-invalid'] === 'true';
+  return <input {...props} className={cx(inputBaseCls, invalid ? 'border-bad focus:ring-bad/70' : 'border-line2 focus:ring-run/70', props.className)} />;
+}
 // JobTimeoutField is the time limit a job or task gets on the device, in
 // seconds, with the limit spelled out beside it. An invalid value is marked and
 // its form keeps the submit button off (jobTimeoutValid) instead of sending it.

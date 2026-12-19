@@ -75,6 +75,11 @@ tag.
   asked for a translucent panel fill that the build left out, so they showed the
   page colour instead. The theme button also gets a name that screen readers
   announce.
+- **Creating a user says what is wrong.** The form only greyed out its button,
+  with a faint hint. It now lists the password rules with a tick or a cross on
+  each, says when a username or email address is already taken or an address is
+  malformed, marks those fields in red and keeps the server's error in the
+  dialog when creating fails.
 
 ## [0.14.2] - 2026-12-16
 

@@ -181,13 +181,17 @@ test('elevated opacity hover utilities are generated for rows and navigation', (
 
 // Focus states draw a single flush 2 px blue ring from the palette's --run
 // token, hiding the 1 px border so it does not render as two stacked bands.
-test('focus and highlight rings use a single flush 70% blue line', () => {
+test('focus and highlight rings use a single flush 70% blue line', async () => {
   for (const name of ['ring-brand/40', 'focus:ring-brand/25', 'focus-within:ring-brand/25', 'focus-visible:ring-brand/60']) {
     assert.ok(!classTokens.has(name), `${name} should no longer be used`);
   }
-  for (const name of ['ring-run/70', 'focus:border-transparent', 'focus:ring-run/70', 'focus-within:border-transparent', 'focus-within:ring-run/70', 'focus-visible:border-transparent', 'focus-visible:ring-run/70']) {
+  for (const name of ['ring-run/70', 'focus:border-transparent', 'focus:ring-run/70', 'focus:ring-bad/70', 'focus-within:border-transparent', 'focus-within:ring-run/70', 'focus-visible:border-transparent', 'focus-visible:ring-run/70']) {
     assert.ok(generated(name), `${name} is not generated`);
   }
+  // In Tailwind 4 .border-bad and .focus:ring-bad/70 sort before .border-line2
+  // and .focus:ring-run/70, so Input must swap them out when aria-invalid is true.
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  assert.match(ui, /invalid \? 'border-bad focus:ring-bad\/70' : 'border-line2 focus:ring-run\/70'/);
 });
 
 test('header and chat composer use solid bg-panel and theme toggle has an aria-label', async () => {

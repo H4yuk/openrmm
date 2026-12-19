@@ -2171,19 +2171,41 @@ function NotificationsCard() {
 // Mirrors passwordProblem in internal/api/api_auth.go. The server is the
 // authority; this exists so the form can say what is missing instead of leaving
 // a grey button with no explanation, which is what operators hit.
-function passwordProblem(pw) {
+function isCommonPassword(pw) {
+  return ['passwordpassword', '123456789012', 'qwertyuiop12'].includes((pw || '').toLowerCase());
+}
+function passwordChecks(pw) {
+  const value = pw || '';
+  return [
+    { key: 'min', label: t('pw.min'), ok: [...value].length >= 12 },
+    { key: 'upper', label: t('pw.reqUpper'), ok: /\p{Lu}/u.test(value) },
+    // A symbol is anything that is not a letter, a digit or a space — defined by
+    // exclusion so accented and non-Latin keyboards are accepted.
+    { key: 'symbol', label: t('pw.reqSymbol'), ok: /[^\p{L}\p{N}\s]/u.test(value) },
+  ];
+}
+function passwordProblem(pw, username = '') {
   if (!pw) return t('pw.enter');
   if ([...pw].length < 12) return t('pw.min');
-  if (!/[A-ZÀ-Þ]/.test(pw)) return t('pw.upper');
-  // A symbol is anything that is not a letter, a digit or a space — defined by
-  // exclusion so accented and non-Latin keyboards are accepted.
+  if (!/\p{Lu}/u.test(pw)) return t('pw.upper');
   if (!/[^\p{L}\p{N}\s]/u.test(pw)) return t('pw.symbol');
+  const lower = pw.toLowerCase();
+  if (username && lower === username.toLowerCase()) return t('pw.notUsername');
+  if (isCommonPassword(pw)) return t('pw.common');
   return '';
 }
-function passwordHint(pw) {
-  const problem = passwordProblem(pw);
-  if (!pw) return t('pw.rule');
-  return problem || t('pw.ok');
+// Mirrors validEmail in internal/api/api_notifications.go (deliberately shallow;
+// also requires a dot in the domain to catch typos such as missing TLDs).
+function emailProblem(raw) {
+  const v = (raw || '').trim();
+  if (!v) return '';
+  if (v.length > 254 || /[\s<>,;"()]/.test(v)) return t('users.invalidEmail');
+  const parts = v.split('@');
+  if (parts.length !== 2) return t('users.invalidEmail');
+  const [local, domain] = parts;
+  if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return t('users.invalidEmail');
+  if (!domain || domain.startsWith('.') || domain.endsWith('.') || domain.includes('..') || !domain.includes('.')) return t('users.invalidEmail');
+  return '';
 }
 
 function UsersPanel({ canAdmin }) {
@@ -2211,6 +2233,9 @@ function UsersPanel({ canAdmin }) {
   const [pendingRole, setPendingRole] = useState(null);
   const [confirmScopeSave, setConfirmScopeSave] = useState(false);
   const [newEmail, setNewEmail] = useState('');
+  const [createTouched, setCreateTouched] = useState({ username: false, password: false, email: false });
+  const [createError, setCreateError] = useState('');
+  const [createBusy, setCreateBusy] = useState(false);
   const [editEmail, setEditEmail] = useState(null); // { user, value } while editing an address
   // Through the shared alert service, alerts reach only confirmed addresses.
   const resendConfirmation = async (u) => {
@@ -2242,15 +2267,44 @@ function UsersPanel({ canAdmin }) {
   const roles = rolesQ.data?.roles || [{ key: 'readonly', name: t('users.roleReadonly') }, { key: 'tech', name: t('tok.technician') }, { key: 'admin', name: t('tok.administrator') }];
   const roleLabel = (r) => r.name ? `${r.key} — ${r.name}` : r.key;
 
-  const reset = () => { setUsername(''); setPassword(''); setNewRole('tech'); setScopes([]); setScopeMode('full'); setNewEmail(''); setCreating(false); };
+  const reset = () => { setUsername(''); setPassword(''); setNewRole('tech'); setScopes([]); setScopeMode('full'); setNewEmail(''); setCreateTouched({ username: false, password: false, email: false }); setCreateError(''); setCreateBusy(false); setCreating(false); };
+  const touchCreate = (field) => setCreateTouched((prev) => (prev[field] ? prev : { ...prev, [field]: true }));
+  const clearCreateError = () => { if (createError) setCreateError(''); };
   // "Restricted to…" with nothing selected sends the same empty list as full
   // access, so saving it would quietly grant the fleet. Both forms refuse it.
   const scopeIncomplete = (mode, list) => mode === 'restricted' && list.length === 0;
+  const trimmedUsername = username.trim();
+  const trimmedEmail = newEmail.trim();
+  const usernameTaken = !!trimmedUsername && users.some((u) => u.username === trimmedUsername);
+  const usernameErr = !trimmedUsername ? t('users.enterUsername') : (usernameTaken ? t('users.usernameTaken') : '');
+  const pwRules = passwordChecks(password);
+  const pwSameAsUser = !!password && !!trimmedUsername && password.toLowerCase() === trimmedUsername.toLowerCase();
+  const pwCommon = !!password && isCommonPassword(password);
+  const pwErr = passwordProblem(password, trimmedUsername);
+  const emailTaken = canEmail && !!trimmedEmail && users.some((u) => (u.email || '').toLowerCase() === trimmedEmail.toLowerCase());
+  const emailErr = canEmail ? (emailProblem(trimmedEmail) || (emailTaken ? t('users.emailTaken') : '')) : '';
+  const createScopeMissing = newRole !== 'admin' && scopeIncomplete(scopeMode, scopes);
+  const createBlockReason = usernameErr || pwErr || emailErr || (createScopeMissing ? t('users.selectScope') : '');
+  const showUsernameErr = !!usernameErr && (createTouched.username || usernameTaken);
+  const pwActive = password.length > 0 || createTouched.password;
+  const showPasswordErr = !!pwErr && pwActive;
+  const showEmailErr = !!emailErr && (createTouched.email || emailTaken);
   const create = async () => {
+    setCreateTouched({ username: true, password: true, email: true });
+    if (createBlockReason || createBusy) return;
+    setCreateBusy(true);
+    setCreateError('');
     try {
-      await api.createUser({ username, password, role: newRole, email: newEmail.trim(), scopes: scopes.map((s) => ({ scope_type: s.scope_type, scope_id: s.scope_id })) });
+      await api.createUser({ username: trimmedUsername, password, role: newRole, email: trimmedEmail, scopes: scopes.map((s) => ({ scope_type: s.scope_type, scope_id: s.scope_id })) });
       reset(); toast.success(t('users.created'), scopes.length ? t('users.scopes', { n: scopes.length }) : t('users.fullAccess'));
-    } catch (e) { toast.error(t('common.failed'), e.message); }
+    } catch (e) {
+      setCreateError(e.message || t('common.failed'));
+      toast.error(t('common.failed'), e.message);
+      // createUser writes the account before applying the optional email, so a
+      // failing email step can still leave the new user in the database.
+      usersQ.refetch();
+      setCreateBusy(false);
+    }
   };
   // Setting someone else's address is an onboarding convenience: a technician
   // should hear about their devices before their first sign-in.
@@ -2378,27 +2432,78 @@ function UsersPanel({ canAdmin }) {
           ))}
         </tbody>
       </table>
-      <Modal open={creating} onClose={reset} width="max-w-lg">
+      <Modal open={creating} onClose={() => { if (!createBusy) reset(); }} width="max-w-lg">
         <div className="p-5">
           <div className="text-[15px] font-semibold text-ink mb-4">{t('users.add')}</div>
-          <div className="space-y-3">
-            <Field label={t('users.username')}><Input value={username} onChange={(e) => setUsername(e.target.value)} placeholder="tech@company" autoFocus /></Field>{/* i18n-ignore: an example identifier */}
-            <Field label={t('users.password')} hint={passwordHint(password)}>
-              <Input type="password" value={password} onChange={(e) => setPassword(e.target.value)}
+          {createError && (
+            <div role="alert" className="mb-4 flex items-start gap-2 rounded-xl border border-bad/30 bg-badsoft px-3 py-2.5 text-[12px] text-bad">
+              <Icon name="alert" size={14} className="mt-0.5 shrink-0" />
+              <span>{createError}</span>
+            </div>
+          )}
+          <div className="space-y-3.5">
+            <Field label={<span>{t('users.username')}<span className="text-bad ml-0.5" aria-hidden="true">*</span></span>}>
+              <Input value={username} required autoFocus autoComplete="username"
+                placeholder="tech@company" // i18n-ignore: an example identifier
+                aria-invalid={showUsernameErr} aria-describedby="create-user-username-hint"
+                onChange={(e) => { setUsername(e.target.value); clearCreateError(); }}
+                onBlur={() => touchCreate('username')}
+                onKeyDown={(e) => { if (e.key === 'Enter') create(); }}
+                className={showUsernameErr ? 'border-bad' : ''} />
+              <div id="create-user-username-hint" aria-live="polite" className={cx('mt-1.5 text-[11.5px]', showUsernameErr ? 'flex items-center gap-1.5 text-bad' : 'text-muted')}>
+                {showUsernameErr && <Icon name="alert" size={12} className="shrink-0" />}
+                <span>{showUsernameErr ? usernameErr : t('users.usernameHint')}</span>
+              </div>
+            </Field>
+            <Field label={
+              <span className="flex items-center gap-1">
+                <span>{t('users.password')}<span className="text-bad ml-0.5" aria-hidden="true">*</span></span>
+                {password.length > 0 && !pwErr && <span className="ml-auto inline-flex items-center gap-1 text-[11px] font-medium text-ok"><Icon name="approve" size={11} strokeWidth={2.3} />{t('pw.ok')}</span>}
+              </span>
+            }>
+              <Input type="password" value={password} required autoComplete="new-password"
                 placeholder={t('users.passwordPlaceholder')}
-                className={password.length > 0 && passwordProblem(password) ? 'border-bad' : ''} />
+                aria-invalid={showPasswordErr} aria-describedby="create-user-password-hint"
+                onChange={(e) => { setPassword(e.target.value); clearCreateError(); }}
+                onBlur={() => touchCreate('password')}
+                onKeyDown={(e) => { if (e.key === 'Enter') create(); }}
+                className={showPasswordErr ? 'border-bad' : ''} />
+              <ul id="create-user-password-hint" aria-live="polite" className="mt-1.5 space-y-1 text-[11.5px]">
+                {pwRules.map((rule) => (
+                  <li key={rule.key} className={cx('flex items-center gap-1.5', !pwActive ? 'text-muted' : (rule.ok ? 'text-ok' : 'text-bad'))}>
+                    <Icon name={!pwActive ? 'dot' : (rule.ok ? 'approve' : 'close')} size={12} strokeWidth={pwActive ? 2.2 : 1.7} className="shrink-0" />
+                    <span>{rule.label}</span>
+                    {rule.key === 'min' && password.length > 0 && !rule.ok && <span className="tabular">({[...password].length}/12)</span>}
+                  </li>
+                ))}
+                {pwSameAsUser && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.notUsername')}</span></li>}
+                {pwCommon && <li className="flex items-center gap-1.5 text-bad"><Icon name="alert" size={12} className="shrink-0" /><span>{t('pw.common')}</span></li>}
+              </ul>
             </Field>
             {/* Offered only to operators who may set it — the backend rejects an
                 address from anyone without users.email.manage. */}
-            {canEmail && <Field label={t('users.emailAddress')} hint={t('users.emailHint')}><Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} placeholder="tech@company.com" autoComplete="off" /></Field>}
-            <Field label={t('users.col.role')}><Select value={newRole} onChange={(e) => setNewRole(e.target.value)}>{roles.map((r) => <option key={r.key} value={r.key}>{roleLabel(r)}</option>)}</Select></Field>
+            {canEmail && (
+              <Field label={<span>{t('users.emailAddress')}<span className="ml-1.5 text-[11px] font-normal text-muted">({t('users.optional')})</span></span>}>
+                <Input type="email" value={newEmail} placeholder="tech@company.com" autoComplete="off"
+                  aria-invalid={showEmailErr} aria-describedby="create-user-email-hint"
+                  onChange={(e) => { setNewEmail(e.target.value); clearCreateError(); }}
+                  onBlur={() => touchCreate('email')}
+                  onKeyDown={(e) => { if (e.key === 'Enter') create(); }}
+                  className={showEmailErr ? 'border-bad' : ''} />
+                <div id="create-user-email-hint" aria-live="polite" className={cx('mt-1.5 text-[11.5px]', showEmailErr ? 'flex items-center gap-1.5 text-bad' : 'text-muted')}>
+                  {showEmailErr && <Icon name="alert" size={12} className="shrink-0" />}
+                  <span>{showEmailErr ? emailErr : t('users.emailHint')}</span>
+                </div>
+              </Field>
+            )}
+            <Field label={t('users.col.role')}><Select value={newRole} onChange={(e) => { setNewRole(e.target.value); clearCreateError(); }}>{roles.map((r) => <option key={r.key} value={r.key}>{roleLabel(r)}</option>)}</Select></Field>
             {newRole === 'admin'
-              ? <div className="text-[11.5px] text-faint flex items-center gap-1.5"><Icon name="info" size={13} />{t('users.adminsFull')}</div>
+              ? <div className="text-[11.5px] text-muted flex items-center gap-1.5"><Icon name="info" size={13} className="shrink-0" />{t('users.adminsFull')}</div>
               : <Field label={t('users.accessScope')}><ScopePicker scopes={scopes} setScopes={setScopes} mode={scopeMode} setMode={setScopeMode} /></Field>}
           </div>
-          <div className="flex justify-end gap-2 mt-5"><Button variant="ghost" onClick={reset}>{t('action.cancel')}</Button><Button variant="primary" onClick={create}
-            disabled={!username || !!passwordProblem(password) || (newRole !== 'admin' && scopeIncomplete(scopeMode, scopes))}
-            title={!username ? t('users.enterUsername') : (passwordProblem(password) || (newRole !== 'admin' && scopeIncomplete(scopeMode, scopes) ? t('users.selectScope') : undefined))}>{t('users.create')}</Button></div>
+          <div className="flex justify-end gap-2 mt-5"><Button variant="ghost" onClick={reset} disabled={createBusy}>{t('action.cancel')}</Button><Button variant="primary" loading={createBusy} onClick={create}
+            disabled={createBusy || !!usernameErr || !!pwErr || !!emailErr || (newRole !== 'admin' && scopeIncomplete(scopeMode, scopes))}
+            title={createBlockReason || undefined}>{t('users.create')}</Button></div>
         </div>
       </Modal>
       <ConfirmDialog open={!!confirmDel} onClose={() => setConfirmDel(null)} onConfirm={() => del(confirmDel.id)} danger title={t('users.removeTitle')} body={t('users.removeBody', { user: confirmDel?.username || '' })} confirmLabel={t('users.remove')} />
@@ -2678,7 +2783,7 @@ function ScopePicker({ scopes, setScopes, mode, setMode }) {
       <div className="flex gap-4 text-[12px]">
         <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" checked={!restricted} onChange={() => { setMode('full'); setScopes([]); }} className="accent-brand" />{t('scope.full')}</label>
         <label className="flex items-center gap-1.5 cursor-pointer"><input type="radio" checked={restricted} onChange={() => { setMode('restricted'); if (clients === null) loadClients(); if (groups === null) loadGroups(); }} className="accent-brand" />{t('scope.restricted')}</label>
-        {restricted && <span className="ml-auto text-[11px] text-faint">{t('scope.selected', { n: scopes.length })}</span>}
+        {restricted && <span className="ml-auto text-[11px] text-muted tabular">{t('scope.selected', { n: scopes.length })}</span>}
       </div>
       {restricted && (
         <div className="rounded-xl border border-line overflow-hidden">
@@ -2757,8 +2862,8 @@ function ScopePicker({ scopes, setScopes, mode, setMode }) {
         </div>
       )}
       {restricted && scopes.length === 0
-        ? <div className="text-[11px] text-bad flex items-center gap-1.5"><Icon name="alert" size={12} />{t('scope.mustSelect')}</div>
-        : <div className="text-[11px] text-faint">{t('scope.union')}</div>}
+        ? <div className="text-[11.5px] text-bad flex items-start gap-1.5"><Icon name="alert" size={14} className="mt-0.5 shrink-0" /><span>{t('scope.mustSelect')}</span></div>
+        : <div className="text-[11.5px] text-muted">{t('scope.union')}</div>}
     </div>
   );
 }
