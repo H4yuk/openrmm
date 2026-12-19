@@ -38,6 +38,9 @@ tag.
   both, for the conversation's owner. Pinned conversations come first in the
   list, most recently pinned on top. Migration 052 adds
   `chat_sessions.pinned_at`.
+- **The assistant's conversations have a menu to pin, rename or delete them.**
+  Each conversation in the list gets a ⋮ menu, and pinned ones stay at the top
+  with a pin icon.
 
 ### Changed
 
