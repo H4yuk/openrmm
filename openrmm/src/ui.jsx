@@ -120,7 +120,7 @@ function Button({ variant = 'secondary', size = 'md', icon, iconRight, children,
     secondary: 'bg-raised text-ink border border-line2 hover:border-faint hover:bg-card',
     ghost: 'text-muted hover:text-ink hover:bg-elevated',
     subtle: 'bg-elevated/60 text-muted hover:text-ink hover:bg-elevated border border-line',
-    danger: 'bg-bad/15 text-bad border border-bad/30 hover:bg-bad/25',
+    danger: 'bg-bad/15 text-bad border border-bad/30 hover:border-bad hover:bg-bad/25',
     success: 'bg-ok text-onok hover:brightness-110 shadow-xs shadow-ok/30 font-semibold',
   };
   return (

@@ -164,6 +164,14 @@ test('toast notifications paint a solid raised surface without blur', async () =
   assert.ok(!classTokens.has('bg-elevated/95'), 'bg-elevated/95 should no longer be used');
 });
 
+// Danger buttons keep their existing transparent rest look (bg-bad/15 stays
+// dormant) and draw a solid red border on hover across both themes.
+test('danger buttons draw a red border on hover', async () => {
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  assert.match(ui, /danger: 'bg-bad\/15 text-bad border border-bad\/30 hover:border-bad hover:bg-bad\/25'/);
+  assert.ok(generated('hover:border-bad'), 'hover:border-bad is not generated');
+});
+
 // A button rests on the raised colour, white on the light theme as it always
 // was there; only an active or hovered one may take the grey elevated fill.
 test('buttons rest on the raised colour, not the elevated fill', async () => {

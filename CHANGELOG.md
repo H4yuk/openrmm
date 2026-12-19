@@ -59,6 +59,9 @@ tag.
 - **Notifications have a solid background.** They asked for a translucent fill
   that the build leaves out, so a notification was see-through over the page
   behind it. They now use the solid fill of menus and tooltips.
+- **Danger buttons respond to the pointer.** The red buttons that delete, remove
+  or revoke asked for a stronger red fill on hover that the build leaves out, so
+  nothing changed under the pointer. Their border now turns red.
 
 ## [0.14.2] - 2026-12-16
 
