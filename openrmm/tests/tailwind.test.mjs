@@ -43,7 +43,7 @@ test('the runtime status colours are generated', () => {
 // stay off so the upgrade changes nothing visible. Border colours are the
 // exception, covered by the next test.
 test('the palette opacity classes Tailwind 3 never rendered stay off', () => {
-  for (const name of ['bg-elevated/40', 'bg-panel/70', 'bg-warn/[0.04]', 'text-faint/70']) {
+  for (const name of ['bg-elevated/40', 'bg-warn/[0.04]', 'text-faint/70']) {
     assert.ok(classTokens.has(name), `${name} is no longer used; drop it from the dormant list`);
     assert.ok(!generated(name), `${name} is generated, which changes how the console looks`);
   }
@@ -188,6 +188,12 @@ test('focus and highlight rings use a single flush 70% blue line', () => {
   for (const name of ['ring-run/70', 'focus:border-transparent', 'focus:ring-run/70', 'focus-within:border-transparent', 'focus-within:ring-run/70', 'focus-visible:border-transparent', 'focus-visible:ring-run/70']) {
     assert.ok(generated(name), `${name} is not generated`);
   }
+});
+
+test('header and chat composer use solid bg-panel and theme toggle has an aria-label', async () => {
+  assert.ok(!classTokens.has('bg-panel/70'), 'bg-panel/70 should no longer be used');
+  const app = await readFile(path.join(root, 'src/app.jsx'), 'utf8');
+  assert.match(app, /onClick=\{onToggleTheme\} aria-label=/);
 });
 
 // A button rests on the raised colour, white on the light theme as it always

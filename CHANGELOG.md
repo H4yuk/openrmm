@@ -71,6 +71,10 @@ tag.
   left out of the build, and a focused button a ring in its text colour. Fields,
   buttons, the code editor, the assistant's prompt box and a job card opened
   from a link now show a single 2px blue ring.
+- **The top bar and the assistant's prompt bar use the panel colour.** Both
+  asked for a translucent panel fill that the build left out, so they showed the
+  page colour instead. The theme button also gets a name that screen readers
+  announce.
 
 ## [0.14.2] - 2026-12-16
 
