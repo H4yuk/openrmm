@@ -43,7 +43,7 @@ test('the runtime status colours are generated', () => {
 // stay off so the upgrade changes nothing visible. Border colours are the
 // exception, covered by the next test.
 test('the palette opacity classes Tailwind 3 never rendered stay off', () => {
-  for (const name of ['bg-elevated/40', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
+  for (const name of ['bg-elevated/40', 'bg-panel/70', 'bg-warn/[0.04]', 'text-faint/70']) {
     assert.ok(classTokens.has(name), `${name} is no longer used; drop it from the dormant list`);
     assert.ok(!generated(name), `${name} is generated, which changes how the console looks`);
   }
@@ -175,6 +175,17 @@ test('danger buttons draw a red border on hover', async () => {
 test('elevated opacity hover utilities are generated for rows and navigation', () => {
   for (const name of ['hover:bg-elevated/30', 'hover:bg-elevated/40', 'hover:bg-elevated/50', 'hover:bg-elevated/60']) {
     assert.ok(classTokens.has(name), `${name} is no longer used`);
+    assert.ok(generated(name), `${name} is not generated`);
+  }
+});
+
+// Focus states draw a single flush 2 px blue ring from the palette's --run
+// token, hiding the 1 px border so it does not render as two stacked bands.
+test('focus and highlight rings use a single flush 70% blue line', () => {
+  for (const name of ['ring-brand/40', 'focus:ring-brand/25', 'focus-within:ring-brand/25', 'focus-visible:ring-brand/60']) {
+    assert.ok(!classTokens.has(name), `${name} should no longer be used`);
+  }
+  for (const name of ['ring-run/70', 'focus:border-transparent', 'focus:ring-run/70', 'focus-within:border-transparent', 'focus-within:ring-run/70', 'focus-visible:border-transparent', 'focus-visible:ring-run/70']) {
     assert.ok(generated(name), `${name} is not generated`);
   }
 });

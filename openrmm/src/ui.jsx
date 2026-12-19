@@ -113,7 +113,7 @@ function ToastProvider({ children }) {
 
 /* -------------------------------- buttons --------------------------------- */
 function Button({ variant = 'secondary', size = 'md', icon, iconRight, children, className = '', loading, ...rest }) {
-  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 select-none disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap focus:outline-hidden focus-visible:ring-2 focus-visible:ring-brand/60';
+  const base = 'inline-flex items-center justify-center gap-2 font-medium rounded-lg transition-all duration-150 select-none disabled:opacity-45 disabled:pointer-events-none whitespace-nowrap focus:outline-hidden focus-visible:border-transparent focus-visible:ring-2 focus-visible:ring-run/70';
   const sizes = { sm: 'h-7 px-2.5 text-[12.5px]', md: 'h-9 px-3.5 text-[13px]', lg: 'h-11 px-5 text-[14px]', icon: 'h-9 w-9' };
   const variants = {
     primary: 'bg-brand text-white hover:bg-brandhi shadow-xs shadow-brand/30',
@@ -228,7 +228,7 @@ function Field({ label, hint, children, className = '' }) {
     </label>
   );
 }
-const inputCls = 'w-full h-9 rounded-lg bg-app border border-line2 px-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-brand focus:ring-2 focus:ring-brand/25 transition';
+const inputCls = 'w-full h-9 rounded-lg bg-app border border-line2 px-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 focus:ring-run/70 transition';
 function Input(props) { return <input {...props} className={cx(inputCls, props.className)} />; }
 // JobTimeoutField is the time limit a job or task gets on the device, in
 // seconds, with the limit spelled out beside it. An invalid value is marked and
@@ -244,7 +244,7 @@ function JobTimeoutField({ value, onChange, className }) {
     </Field>
   );
 }
-function Textarea(props) { return <textarea {...props} className={cx('w-full rounded-lg bg-app border border-line2 px-3 py-2 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-brand focus:ring-2 focus:ring-brand/25 transition resize-none', props.className)} />; }
+function Textarea(props) { return <textarea {...props} className={cx('w-full rounded-lg bg-app border border-line2 px-3 py-2 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 focus:ring-run/70 transition resize-none', props.className)} />; }
 function Select({ children, ...props }) {
   return (
     <div className="relative">
@@ -560,7 +560,7 @@ function CodeEditor({ value, onChange, shell = 'bash', minHeight = 200, placehol
   const preRef = useRef(null);
   const sync = (e) => { if (preRef.current) { preRef.current.scrollTop = e.target.scrollTop; preRef.current.scrollLeft = e.target.scrollLeft; } };
   return (
-    <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden focus-within:border-brand focus-within:ring-2 focus-within:ring-brand/25 transition">
+    <div className="rounded-xl border border-line2 bg-[#0a0b0e] overflow-hidden focus-within:border-transparent focus-within:ring-2 focus-within:ring-run/70 transition">
       <div className={cx('flex items-center gap-2 px-3 h-8 border-b bg-elevated/40', CODE_SURFACE_LINE)}>
         <Icon name="terminal" size={12} className="text-faint" />
         <span className="text-[11px] text-muted font-medium">{shell}</span>

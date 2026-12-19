@@ -66,6 +66,11 @@ tag.
   links, the assistant's conversations and other clickable lists asked for a
   translucent grey on hover that the build left out. That hover is now
   generated, in both themes.
+- **Focused controls show one blue outline.** A focused field showed its blue
+  border inside a 2px ring in the text colour, because the ring's own colour is
+  left out of the build, and a focused button a ring in its text colour. Fields,
+  buttons, the code editor, the assistant's prompt box and a job card opened
+  from a link now show a single 2px blue ring.
 
 ## [0.14.2] - 2026-12-16
 

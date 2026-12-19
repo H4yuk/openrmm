@@ -27,7 +27,6 @@
 @source not inline("border-bad/25 border-bad/30 border-brand/25 border-brand/30 border-brand/40 border-brandhi/40");
 @source not inline("border-ok/20 border-ok/25 border-run/20 border-run/25");
 @source not inline("border-warn/25 border-warn/30 border-warn/35 border-warn/40");
-@source not inline("ring-brand/40 focus:ring-brand/25 focus-within:ring-brand/25 focus-visible:ring-brand/60");
 @source not inline("shadow-brand/20 shadow-brand/30 shadow-ok/30 text-brandhi/70 text-faint/70");
 
 /* Spacing and dividers between children: generated below with Tailwind 3's
