@@ -43,7 +43,7 @@ test('the runtime status colours are generated', () => {
 // stay off so the upgrade changes nothing visible. Border colours are the
 // exception, covered by the next test.
 test('the palette opacity classes Tailwind 3 never rendered stay off', () => {
-  for (const name of ['bg-elevated/40', 'hover:bg-elevated/40', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
+  for (const name of ['bg-elevated/40', 'bg-panel/70', 'focus:ring-brand/25', 'bg-warn/[0.04]', 'text-faint/70']) {
     assert.ok(classTokens.has(name), `${name} is no longer used; drop it from the dormant list`);
     assert.ok(!generated(name), `${name} is generated, which changes how the console looks`);
   }
@@ -170,6 +170,13 @@ test('danger buttons draw a red border on hover', async () => {
   const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
   assert.match(ui, /danger: 'bg-bad\/15 text-bad border border-bad\/30 hover:border-bad hover:bg-bad\/25'/);
   assert.ok(generated('hover:border-bad'), 'hover:border-bad is not generated');
+});
+
+test('elevated opacity hover utilities are generated for rows and navigation', () => {
+  for (const name of ['hover:bg-elevated/30', 'hover:bg-elevated/40', 'hover:bg-elevated/50', 'hover:bg-elevated/60']) {
+    assert.ok(classTokens.has(name), `${name} is no longer used`);
+    assert.ok(generated(name), `${name} is not generated`);
+  }
 });
 
 // A button rests on the raised colour, white on the light theme as it always

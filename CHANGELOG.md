@@ -62,6 +62,10 @@ tag.
 - **Danger buttons respond to the pointer.** The red buttons that delete, remove
   or revoke asked for a stronger red fill on hover that the build leaves out, so
   nothing changed under the pointer. Their border now turns red.
+- **Rows and lists highlight under the pointer.** Table rows, the sidebar's
+  links, the assistant's conversations and other clickable lists asked for a
+  translucent grey on hover that the build left out. That hover is now
+  generated, in both themes.
 
 ## [0.14.2] - 2026-12-16
 
