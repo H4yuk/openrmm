@@ -192,6 +192,10 @@ test('focus and highlight rings use a single flush 70% blue line', async () => {
   // and .focus:ring-run/70, so Input must swap them out when aria-invalid is true.
   const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
   assert.match(ui, /invalid \? 'border-bad focus:ring-bad\/70' : 'border-line2 focus:ring-run\/70'/);
+  // Dark-theme :where(html:not(.light)) .border-warn/30 is emitted after
+  // .border-transparent at the same specificity, so drop it while focused.
+  const jobs = await readFile(path.join(root, 'src/screens-jobs.jsx'), 'utf8');
+  assert.match(jobs, /isAwaiting && !focused && 'border-warn\/30'/);
 });
 
 test('header and chat composer use solid bg-panel and theme toggle has an aria-label', async () => {
