@@ -201,6 +201,20 @@ test('dropdown menus escape the overflow of the card they open from', async () =
   assert.match(dropdown, /addEventListener\('resize'/);
   // And a trigger near the bottom of the window has to open upward.
   assert.match(dropdown, /const up = /);
+  // Flip horizontally when opening toward the preferred side would clip.
+  assert.match(dropdown, /closest\?\.\('main'\)/);
+  assert.match(dropdown, /const alignRight = /);
+  assert.match(dropdown, /max-w-\[calc\(100vw-2rem\)\]/);
+});
+
+test('ColumnPicker flips to left-0 when near the left edge of main', async () => {
+  const reports = await readFile(path.join(root, 'src/screens-reports.jsx'), 'utf8');
+  const picker = reports.slice(reports.indexOf('function ColumnPicker('), reports.indexOf('function ReportsScreen('));
+  assert.match(picker, /closest\?\.\('main'\)/);
+  assert.match(picker, /leftSpace < 240 && rightSpace > leftSpace \? 'left' : 'right'/);
+  assert.match(picker, /menuAlign === 'left' \? 'left-0' : 'right-0'/);
+  assert.match(picker, /addEventListener\('resize', locate\)/);
+  assert.match(picker, /max-w-\[calc\(100vw-2rem\)\]/);
 });
 
 // The dialog and the state that drives it have to live in the same component;

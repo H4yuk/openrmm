@@ -80,6 +80,9 @@ tag.
   each, says when a username or email address is already taken or an address is
   malformed, marks those fields in red and keeps the server's error in the
   dialog when creating fails.
+- **Menus open toward the side with room.** On a narrow window the Columns menu
+  of Devices and Reports could open under the sidebar and be cut off. It and the
+  other drop-down menus now open toward the side that has room.
 
 ## [0.14.2] - 2026-12-16
 
