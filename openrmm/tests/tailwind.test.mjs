@@ -204,6 +204,29 @@ test('header and chat composer use solid bg-panel and theme toggle has an aria-l
   assert.match(app, /onClick=\{onToggleTheme\} aria-label=/);
 });
 
+test('select filter grids in deploy and check modals have room for their labels', async () => {
+  const devices = await readFile(path.join(root, 'src/screens-devices.jsx'), 'utf8');
+  const deploy = devices.slice(devices.indexOf('function BulkDeployModal('), devices.indexOf('function DeviceRole('));
+  assert.match(deploy, /width="max-w-5xl"/);
+  assert.doesNotMatch(deploy, /\bgrid-cols-3\b/);
+  assert.match(deploy, /<div className="flex flex-wrap sm:flex-nowrap gap-1\.5">\s*<div className="min-w-0 max-w-full"><Select compact value=\{companyF\}/);
+
+  const ui = await readFile(path.join(root, 'src/ui.jsx'), 'utf8');
+  assert.match(ui, /compact \? 'h-8 pl-2\.5 pr-7 text-\[12px\]' : 'h-9 px-3 pr-8 text-\[13px\]'/);
+
+  const rmm = await readFile(path.join(root, 'src/screens-rmm.jsx'), 'utf8');
+  const checkStart = rmm.indexOf('function CheckEditor(');
+  assert.ok(checkStart > 0);
+  const checkModal = rmm.slice(checkStart, rmm.indexOf("t('checks.deletePrompt')", checkStart));
+  assert.match(checkModal, /width="max-w-2xl"/);
+  assert.match(checkModal, /grid-cols-2 sm:grid-cols-3 items-end gap-3/);
+
+  for (const name of ['max-w-5xl', 'max-w-2xl', 'items-end', 'flex-wrap', 'sm:flex-nowrap', 'min-w-0', 'max-w-full', 'h-8', 'pl-2.5', 'pr-7', 'right-2', 'text-[12px]', 'left-0', 'right-0']) {
+    assert.ok(generated(name), `${name} is not generated`);
+  }
+  assert.match(css, /\.max-w-\\\[calc\\\(100vw-2rem\\\)\\\]\s*\{/, 'max-w-[calc(100vw-2rem)] is not generated');
+});
+
 // A button rests on the raised colour, white on the light theme as it always
 // was there; only an active or hovered one may take the grey elevated fill.
 test('buttons rest on the raised colour, not the elevated fill', async () => {

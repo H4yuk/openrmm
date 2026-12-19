@@ -83,6 +83,10 @@ tag.
 - **Menus open toward the side with room.** On a narrow window the Columns menu
   of Devices and Reports could open under the sidebar and be cut off. It and the
   other drop-down menus now open toward the side that has room.
+- **Deploy to many devices and New check fit their contents.** The deploy dialog
+  cut the labels of its company, site and department filters, and the
+  reliability fields of a new check were cramped. Both dialogs are wider and the
+  filters show their labels whole.
 
 ## [0.14.2] - 2026-12-16
 

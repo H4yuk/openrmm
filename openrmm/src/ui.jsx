@@ -228,7 +228,8 @@ function Field({ label, hint, children, className = '' }) {
     </label>
   );
 }
-const inputBaseCls = 'w-full h-9 rounded-lg bg-app border px-3 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 transition';
+const inputCoreCls = 'w-full rounded-lg bg-app border text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 transition';
+const inputBaseCls = `${inputCoreCls} h-9 px-3 text-[13px]`;
 const inputCls = `${inputBaseCls} border-line2 focus:ring-run/70`;
 // Swap out border-line2 and focus:ring-run/70 when aria-invalid is true: in
 // Tailwind 4 .border-bad and .focus\:ring-bad\/70 emit before them and lose the
@@ -252,11 +253,19 @@ function JobTimeoutField({ value, onChange, className }) {
   );
 }
 function Textarea(props) { return <textarea {...props} className={cx('w-full rounded-lg bg-app border border-line2 px-3 py-2 text-[13px] text-ink placeholder:text-faint focus:outline-hidden focus:border-transparent focus:ring-2 focus:ring-run/70 transition resize-none', props.className)} />; }
-function Select({ children, ...props }) {
+// Swap out the default size/padding/font utilities when compact is set: in
+// Tailwind 4 .h-9 and .text-[13px] emit after .h-8 and .text-[12px] and would
+// otherwise win the cascade.
+function Select({ children, compact, className, ...props }) {
   return (
     <div className="relative">
-      <select {...props} className={cx(inputCls, 'appearance-none pr-8 cursor-pointer', props.className)}>{children}</select>
-      <Icon name="chevdown" size={14} className="absolute right-2.5 top-1/2 -translate-y-1/2 text-faint pointer-events-none" />
+      <select {...props} className={cx(
+        inputCoreCls,
+        compact ? 'h-8 pl-2.5 pr-7 text-[12px]' : 'h-9 px-3 pr-8 text-[13px]',
+        'border-line2 focus:ring-run/70 appearance-none cursor-pointer',
+        className,
+      )}>{children}</select>
+      <Icon name="chevdown" size={14} className={cx('absolute top-1/2 -translate-y-1/2 text-faint pointer-events-none', compact ? 'right-2' : 'right-2.5')} />
     </div>
   );
 }
