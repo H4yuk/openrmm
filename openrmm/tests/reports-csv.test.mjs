@@ -146,22 +146,61 @@ test('a failed refresh invalidates the last download until a retry succeeds', as
   assert.match(screen.downloads[0][1], /\r\nNew,/);
 });
 
-test('reports keep the last visible column and export its values', async () => {
+test('hiding every column disables search and download until a column is selected', async () => {
   const screen = reports([{ name: 'App' }]);
   await screen.settle();
-  for (const col of screen.picker().columns.slice(1)) screen.picker().onToggle(col.key);
+  for (const col of screen.picker().columns) screen.picker().onToggle(col.key);
   screen.render();
+  assert.equal(screen.first('table'), undefined);
+  assert.equal(screen.first('EmptyState').msg, 'rep.chooseColumns');
+  assert.equal(screen.first('Input').disabled, true);
+  assert.equal(screen.download().disabled, true);
+  screen.download().onClick();
+  assert.equal(screen.downloads.length, 0);
+
   screen.picker().onToggle('name');
   screen.render();
+  assert.equal(screen.first('Input').disabled, false);
+  assert.equal(screen.download().disabled, false);
   screen.download().onClick();
   assert.equal(screen.downloads[0][1], 'rep.col.name\r\nApp');
 });
 
-test('reports recover from a saved selection with every column hidden', async () => {
+test('a saved empty selection can be restored without changing other reports', async () => {
   const software = ['name', 'version', 'hostname', 'description', 'manufacturer', 'client', 'site', 'department'];
-  const screen = reports([{ name: 'App' }], { software: [...software, 'old', 'old'] });
+  const screen = reports([{ name: 'App' }], { software: [...software, 'old', 'name'], hardware: ['mac'] });
   await screen.settle();
+  assert.equal(screen.picker().hidden.length, software.length);
+  assert.equal(screen.download().disabled, true);
+  const { action } = screen.first('EmptyState');
+  assert.equal(action.children[0], 'rep.showAllColumns');
+  action.props.onClick();
+  screen.render();
   assert.equal(screen.picker().hidden.length, 0);
   screen.download().onClick();
   assert.match(screen.downloads[0][1], /\r\nApp,/);
+
+  screen.api.reportHardware = () => ({ rows: [] });
+  screen.first('Tabs').onChange('hardware');
+  screen.render();
+  await screen.settle();
+  assert.deepEqual([...screen.picker().hidden], ['mac']);
+  assert.equal(screen.first('EmptyState').title, 'rep.noData');
+});
+
+test('an empty column selection still allows retrying a failed request', async () => {
+  const screen = reports([{ name: 'App' }]);
+  await screen.settle();
+  screen.api.reportHardware = async () => { throw new Error('offline'); };
+  screen.first('Tabs').onChange('hardware');
+  screen.render();
+  await screen.settle();
+  for (const col of screen.picker().columns) screen.picker().onToggle(col.key);
+  screen.render();
+  assert.equal(screen.first('EmptyState').title, 'rep.loadFailed');
+  screen.api.reportHardware = () => ({ rows: [{ hostname: 'PC' }] });
+  screen.first('Button', 'refresh').onClick();
+  await screen.settle();
+  assert.equal(screen.first('EmptyState').msg, 'rep.chooseColumns');
+  assert.equal(screen.download().disabled, true);
 });

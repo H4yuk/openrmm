@@ -59,9 +59,9 @@ tag.
 - **Inventory reports only export rows from the selected report and filters.**
   Switching tabs or changing the client, site or department could put the
   previous rows under new CSV headers, even after a request failed. The
-  download now waits for a successful response. Reports also keep at least
-  one column visible and restore the defaults for any report saved with all
-  columns hidden.
+  download now waits for a successful response. Hiding every column disables
+  search and CSV export and shows a button to restore all columns for that
+  report. The selection is remembered across reloads.
 
 ## [0.14.2] - 2026-12-16
 
