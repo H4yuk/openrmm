@@ -71,7 +71,7 @@ const colLabel = (c) => t('rep.col.' + c.key);
 // ColumnPicker is a dropdown of checkboxes to show/hide table columns.
 // labelOf names a column; the reports use their own labels, the Devices grid
 // passes its own.
-function ColumnPicker({ columns, hidden, onToggle, labelOf = colLabel }) {
+function ColumnPicker({ columns, hidden, onToggle, labelOf = colLabel, keepOne = false }) {
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   useEffect(() => {
@@ -92,8 +92,8 @@ function ColumnPicker({ columns, hidden, onToggle, labelOf = colLabel }) {
           {columns.map((c) => {
             const vis = !hidden.includes(c.key);
             return (
-              <button key={c.key} onClick={() => onToggle(c.key)}
-                className="flex w-full items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-elevated text-[13px] text-ink transition-colors">
+              <button key={c.key} onClick={() => onToggle(c.key)} disabled={keepOne && vis && shown === 1}
+                className="flex w-full items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-elevated text-[13px] text-ink transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
                 <span className={cx('h-4 w-4 rounded-sm border flex items-center justify-center shrink-0', vis ? 'bg-brand border-brand text-white' : 'border-line2')}>
                   {vis && <Icon name="approve" size={12} />}
                 </span>
@@ -105,6 +105,21 @@ function ColumnPicker({ columns, hidden, onToggle, labelOf = colLabel }) {
       )}
     </div>
   );
+}
+
+function loadHiddenColumns() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('rmm-report-hidden'));
+    const hidden = {};
+    for (const [tab, cols] of Object.entries(REPORT_COLUMNS)) {
+      if (!Array.isArray(saved?.[tab])) continue;
+      // Older consoles allowed an empty table. Restore the default selection
+      // for that tab and drop any keys that no longer name a column.
+      const keys = cols.map((c) => c.key).filter((key) => saved[tab].includes(key));
+      if (keys.length < cols.length) hidden[tab] = keys;
+    }
+    return hidden;
+  } catch { return {}; }
 }
 
 function ReportsScreen() {
@@ -121,7 +136,7 @@ function ReportsScreen() {
   const [page, setPage] = useState(0);
   useEffect(() => { try { localStorage.setItem('rmm-report-page-size', String(pageSize)); } catch (e) {} }, [pageSize]);
   // Hidden columns, persisted per report tab across sessions.
-  const [hiddenCols, setHiddenCols] = useState(() => { try { return JSON.parse(localStorage.getItem('rmm-report-hidden') || '{}'); } catch (e) { return {}; } });
+  const [hiddenCols, setHiddenCols] = useState(loadHiddenColumns);
   useEffect(() => { try { localStorage.setItem('rmm-report-hidden', JSON.stringify(hiddenCols)); } catch (e) {} }, [hiddenCols]);
 
   const clientsQ = useQuery(['rep-clients'], () => can('clients.view') ? api.listClients() : Promise.resolve({ clients: [] }), { invalidateOn: ['org'] });
@@ -147,16 +162,17 @@ function ReportsScreen() {
     if (tab === 'machines') return api.reportMachines(p);
     return api.reportSoftware(p);
   };
-  const dataQ = useQuery([tab, filter.scope || '', filter.id || ''], fetchReport);
+  const dataQ = useQuery([tab, filter.scope || '', filter.id || ''], fetchReport, { clearOnLoad: true });
 
   const cols = REPORT_COLUMNS[tab];
   const hidden = hiddenCols[tab] || [];
   const visibleCols = cols.filter((c) => !hidden.includes(c.key));
   const toggleCol = (key) => setHiddenCols((h) => {
     const cur = h[tab] || [];
+    if (!cur.includes(key) && cur.length === cols.length - 1) return h;
     return { ...h, [tab]: cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key] };
   });
-  const rows = dataQ.data?.rows || [];
+  const rows = dataQ.loading || dataQ.error ? [] : dataQ.data?.rows || [];
   const ql = q.trim().toLowerCase();
   const filtered = !ql ? rows : rows.filter((r) => visibleCols.some((c) => String(c.text(r) || '').toLowerCase().includes(ql)));
   // Page bounds follow the filtered set: searching while on page 12 of an
@@ -171,8 +187,9 @@ function ReportsScreen() {
   const onClient = (v) => { setClientId(v); setSiteId(''); setDeptId(''); };
   const onSite = (v) => { setSiteId(v); setDeptId(''); };
 
+  const canExport = visibleCols.length > 0 && filtered.length > 0;
   const exportCSV = () => {
-    if (!filtered.length) { toast?.info?.(t('rep.nothingToExport'), t('rep.noRows')); return; }
+    if (!canExport) { toast?.info?.(t('rep.nothingToExport'), t('rep.noRows')); return; }
     const csv = toCSV(visibleCols.map(colLabel), filtered.map((r) => visibleCols.map((c) => c.text(r))));
     const date = new Date().toISOString().slice(0, 10);
     downloadText('report-' + tab + '-' + date + '.csv', csv, 'text/csv');
@@ -216,8 +233,8 @@ function ReportsScreen() {
           <Field label={t('rep.search')} className="min-w-[180px] flex-1">
             <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('rep.filterRows')} />
           </Field>
-          <ColumnPicker columns={cols} hidden={hidden} onToggle={toggleCol} />
-          <Button variant="secondary" icon="download" onClick={exportCSV} disabled={dataQ.loading || !filtered.length}>
+          <ColumnPicker columns={cols} hidden={hidden} onToggle={toggleCol} keepOne />
+          <Button variant="secondary" icon="download" onClick={exportCSV} disabled={!canExport}>
             {t('chat.downloadCsv')}
           </Button>
         </div>
