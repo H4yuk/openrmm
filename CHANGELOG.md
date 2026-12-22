@@ -37,10 +37,12 @@ tag.
   API.** `PATCH /api/chat/sessions/{id}` takes a `title`, a `pinned` flag or
   both, for the conversation's owner. Pinned conversations come first in the
   list, most recently pinned on top, and a renamed conversation keeps its title.
-  Migration 052 adds `chat_sessions.pinned_at` and `chat_sessions.title_custom`.
+  Migration 052 adds `chat_sessions.pinned_at` and `chat_sessions.title_custom`
+  ([#408](https://github.com/openrmm-project/openrmm/pull/408)).
 - **The assistant's conversations have a menu to pin, rename or delete them.**
   Each conversation in the list gets a ⋮ menu, and pinned ones stay at the top
-  with a pin icon.
+  with a pin icon
+  ([#408](https://github.com/openrmm-project/openrmm/pull/408)).
 
 ### Changed
 
