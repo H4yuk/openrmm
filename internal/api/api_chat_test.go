@@ -24,7 +24,7 @@ func TestNormalizeChatTitle(t *testing.T) {
 	if got, err := normalizeChatTitle(exact); err != nil || got != exact {
 		t.Fatalf("exact limit rejected: (%d runes, %v)", len([]rune(got)), err)
 	}
-	for _, bad := range []string{"", "   \t\n", strings.Repeat("a", maxChatTitleLength+1)} {
+	for _, bad := range []string{"", "   \t\n", "a\x00b", strings.Repeat("a", maxChatTitleLength+1)} {
 		if _, err := normalizeChatTitle(bad); err == nil {
 			t.Errorf("expected error for %q", bad)
 		}
@@ -138,7 +138,7 @@ func TestUpdateChatSession(t *testing.T) {
 	}
 
 	// Validation failures.
-	for _, body := range []string{`{}`, `{"title":"   "}`, `{"title":"` + strings.Repeat("x", maxChatTitleLength+1) + `"}`} {
+	for _, body := range []string{`{}`, `{"title":"   "}`, `{"title":"a\u0000b"}`, `{"title":"` + strings.Repeat("x", maxChatTitleLength+1) + `"}`} {
 		if r := f.do(http.MethodPatch, "/api/chat/sessions/"+first.ID, body); r.Code != http.StatusBadRequest {
 			t.Errorf("body %s: status=%d, want 400", body, r.Code)
 		}

@@ -2337,6 +2337,10 @@ func normalizeChatTitle(raw string) (string, error) {
 	if title == "" {
 		return "", errors.New("title must not be empty")
 	}
+	// PostgreSQL text cannot hold a NUL, so the update would fail as a 500.
+	if strings.ContainsRune(title, 0) {
+		return "", errors.New("title must not contain a null character")
+	}
 	if len([]rune(title)) > maxChatTitleLength {
 		return "", fmt.Errorf("title must be at most %d characters", maxChatTitleLength)
 	}
