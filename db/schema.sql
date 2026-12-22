@@ -1665,6 +1665,9 @@ ALTER TABLE alert_events ADD CONSTRAINT alert_events_type_valid CHECK (
     event_type IN ('opened', 'occurrence', 'escalated', 'acknowledged',
                    'resolved', 'reopened', 'suppressed', 'unsuppressed', 'task_run'));
 
--- Migration 052: pin AI chat conversations to the top of the sidebar.
+-- Migration 052: pin AI chat conversations to the top of the sidebar, and mark
+-- the titles their owner typed so automatic naming leaves them alone.
 ALTER TABLE chat_sessions
     ADD COLUMN IF NOT EXISTS pinned_at TIMESTAMPTZ;
+ALTER TABLE chat_sessions
+    ADD COLUMN IF NOT EXISTS title_custom BOOLEAN NOT NULL DEFAULT false;

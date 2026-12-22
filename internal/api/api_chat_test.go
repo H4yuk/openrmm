@@ -85,7 +85,32 @@ func TestUpdateChatSession(t *testing.T) {
 	time.Sleep(2 * time.Millisecond)
 	third := create(f.token, "")
 
-	// Rename trims whitespace and prevents MaybeTitleChatSession from overwriting.
+	// Conversations belong to the user's id. Fail when the conversation is not in
+	// the list, or a wrong owner would make every title check below pass.
+	titleOf := func(id string) string {
+		t.Helper()
+		sessions, err := f.store.ListChatSessions(ctx, f.admin.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, s := range sessions {
+			if s.ID == id {
+				return s.Title
+			}
+		}
+		t.Fatalf("conversation %s is not in its owner's list", id)
+		return ""
+	}
+
+	// A message names a conversation that still has the placeholder title.
+	if err := f.store.MaybeTitleChatSession(ctx, third.ID, "Auto title"); err != nil {
+		t.Fatal(err)
+	}
+	if got := titleOf(third.ID); got != "Auto title" {
+		t.Fatalf("placeholder title after a message = %q, want %q", got, "Auto title")
+	}
+
+	// Rename trims whitespace.
 	rec := f.do(http.MethodPatch, "/api/chat/sessions/"+third.ID, `{"title":"  Weekly audit  "}`)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("rename status=%d body=%s", rec.Code, rec.Body.String())
@@ -97,16 +122,18 @@ func TestUpdateChatSession(t *testing.T) {
 	if updated.Title != "Weekly audit" || updated.PinnedAt != nil {
 		t.Fatalf("unexpected updated session: %+v", updated)
 	}
-	if err := f.store.MaybeTitleChatSession(ctx, third.ID, "Auto title"); err != nil {
-		t.Fatal(err)
-	}
-	sessionsAfter, err := f.store.ListChatSessions(ctx, f.admin.Username)
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, s := range sessionsAfter {
-		if s.ID == third.ID && s.Title != "Weekly audit" {
-			t.Fatalf("MaybeTitleChatSession overwrote renamed title: %q", s.Title)
+
+	// Later messages keep a title the owner typed, even one that reads like the
+	// placeholder.
+	for _, title := range []string{"New chat", "New conversation", "Weekly audit"} {
+		if r := f.do(http.MethodPatch, "/api/chat/sessions/"+third.ID, `{"title":"`+title+`"}`); r.Code != http.StatusOK {
+			t.Fatalf("rename to %q status=%d body=%s", title, r.Code, r.Body.String())
+		}
+		if err := f.store.MaybeTitleChatSession(ctx, third.ID, "Second auto title"); err != nil {
+			t.Fatal(err)
+		}
+		if got := titleOf(third.ID); got != title {
+			t.Errorf("title after renaming to %q and a message = %q", title, got)
 		}
 	}
 

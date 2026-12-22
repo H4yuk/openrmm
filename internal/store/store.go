@@ -1421,13 +1421,14 @@ func (s *Store) ListChatSessions(ctx context.Context, owner string) ([]models.Ch
 
 // UpdateChatSession renames and/or pins or unpins a conversation. Only non-nil
 // fields are modified; re-pinning an already pinned conversation keeps its
-// existing pinned_at timestamp so its sidebar position stays stable.
+// existing pinned_at timestamp so its sidebar position stays stable. A rename
+// also sets title_custom, which keeps MaybeTitleChatSession off the new title.
 func (s *Store) UpdateChatSession(ctx context.Context, id string, title *string, pinned *bool) (*models.ChatSession, error) {
 	var sets []string
 	var args []any
 	if title != nil {
 		args = append(args, *title)
-		sets = append(sets, fmt.Sprintf("title=$%d", len(args)))
+		sets = append(sets, fmt.Sprintf("title=$%d", len(args)), "title_custom=true")
 	}
 	if pinned != nil {
 		if *pinned {
@@ -1460,9 +1461,11 @@ func (s *Store) DeleteChatSession(ctx context.Context, id string) error {
 
 // MaybeTitleChatSession sets the title only while it is still a placeholder, so
 // the first user message names the conversation without overwriting a real title.
+// It runs on every message, so a conversation renamed to one of the placeholder
+// texts is told apart by title_custom, not by its title.
 func (s *Store) MaybeTitleChatSession(ctx context.Context, id, title string) error {
 	_, err := s.pool.Exec(ctx,
-		`UPDATE chat_sessions SET title=$2 WHERE id=$1 AND (title='' OR title='New chat' OR title='New conversation')`,
+		`UPDATE chat_sessions SET title=$2 WHERE id=$1 AND NOT title_custom AND (title='' OR title='New chat' OR title='New conversation')`,
 		id, title)
 	return err
 }
