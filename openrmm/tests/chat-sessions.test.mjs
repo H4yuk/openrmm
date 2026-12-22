@@ -4,6 +4,7 @@ import path from 'node:path';
 import test from 'node:test';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { transformSync } from 'esbuild';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -64,4 +65,107 @@ test('renaming a chat counts characters like the server and says when there are 
   assert.match(screen, /aria-invalid=\{renameTooLong\}/);
   assert.match(screen, /\{renameLength\}\/\{CHAT_TITLE_MAX\}/);
   assert.match(screen, /disabled=\{!renameLength \|\| renameTooLong \|\| renameBusy\}/);
+});
+
+// The screen itself, run outside the browser: hooks and child components are
+// stubs, so each test clicks the real handlers and reads the calls they make.
+async function chatScreen(sessions, { fail } = {}) {
+  const chat = await readFile(path.join(root, 'src/screens-chat.jsx'), 'utf8');
+  const code = chat.slice(chat.indexOf('const CHAT_TITLE_MAX'), chat.indexOf('function ChatThread('));
+  const states = [], calls = [], toasts = [];
+  let cursor = 0, tree;
+  const toast = (kind) => (title, detail) => { toasts.push([kind, title, detail].filter(Boolean).join(' ')); };
+  const sandbox = {
+    React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) }) },
+    useState: (initial) => { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; },
+    useEffect() {},
+    useQuery: () => ({ data: { sessions } }),
+    useToast: () => ({ success: toast('success'), info: toast('info'), error: toast('error') }),
+    api: new Proxy({}, { get: (_, name) => async (...args) => { calls.push([name, ...args]); if (fail) throw new Error(fail); return {}; } }),
+    t: (key) => key, timeAgo: (v) => v, cx: (...parts) => parts.filter(Boolean).join(' '),
+    ...Object.fromEntries(['Icon', 'Button', 'Dropdown', 'MenuItem', 'Modal', 'Field', 'Input', 'ConfirmDialog', 'EmptyState', 'ChatThread'].map((name) => [name, name])),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(transformSync(code, { loader: 'jsx' }).code, sandbox, { filename: 'screens-chat.jsx' });
+  const render = () => { cursor = 0; tree = sandbox.ChatScreen({}); };
+  const walk = (node, match) => (!node || typeof node !== 'object' ? [] : [...(match(node) ? [node] : []), ...node.children.flatMap((child) => walk(child, match))]);
+  const find = (type, label, from = tree) => walk(from, (n) => n.type === type && (label === undefined || n.children.includes(label)))[0];
+  // Enter starts the save without returning its promise, so let it settle.
+  const act = async (handler, ...args) => { await handler(...args); await new Promise(setImmediate); render(); };
+  render();
+  const menu = (index) => walk(tree, (n) => n.type === 'Dropdown')[index];
+  return {
+    calls: () => JSON.parse(JSON.stringify(calls)), toasts,
+    labels: (index) => walk(menu(index), (n) => n.type === 'MenuItem').map((n) => n.children[0]),
+    pick: (index, label) => act(find('MenuItem', label, menu(index)).props.onClick),
+    renameOpen: () => find('Modal').props.open,
+    title: () => find('Input').props.value,
+    type: (value) => act(find('Input').props.onChange, { target: { value } }),
+    enter: () => act(find('Input').props.onKeyDown, { key: 'Enter' }),
+    save: () => find('Button', 'action.save').props,
+    confirm: () => find('ConfirmDialog').props,
+    act,
+  };
+}
+const SESSIONS = [
+  { id: 'pinned', title: 'Patch night', pinned_at: '2026-01-02T00:00:00Z', created_at: '2026-01-01T00:00:00Z' },
+  { id: 'plain', title: 'Disk alerts', created_at: '2026-01-03T00:00:00Z' },
+];
+
+test('the conversation menu pins and unpins the conversation it was opened on', async () => {
+  const ui = await chatScreen(SESSIONS);
+  assert.deepEqual(ui.labels(0), ['chat.unpin', 'chat.rename', 'action.delete']);
+  assert.deepEqual(ui.labels(1), ['chat.pin', 'chat.rename', 'action.delete']);
+  await ui.pick(1, 'chat.pin');
+  await ui.pick(0, 'chat.unpin');
+  assert.deepEqual(ui.calls(), [['updateSession', 'plain', { pinned: true }], ['updateSession', 'pinned', { pinned: false }]]);
+  assert.deepEqual(ui.toasts, ['success chat.pinned', 'success chat.unpinned']);
+});
+
+test('renaming saves the trimmed title and only when it can be saved', async () => {
+  const ui = await chatScreen(SESSIONS);
+  assert.equal(ui.renameOpen(), false);
+  await ui.pick(1, 'chat.rename');
+  assert.equal(ui.renameOpen(), true);
+  assert.equal(ui.title(), 'Disk alerts');
+
+  // Enter must hold to the same rules as the button it stands in for.
+  for (const refused of ['', '   ', 'x'.repeat(121)]) {
+    await ui.type(refused);
+    assert.equal(ui.save().disabled, true, `Save is on for ${JSON.stringify(refused)}`);
+    await ui.enter();
+    assert.equal(ui.renameOpen(), true);
+  }
+  assert.deepEqual(ui.calls(), []);
+
+  await ui.type('  Weekly audit  ');
+  assert.equal(ui.save().disabled, false);
+  await ui.enter();
+  assert.deepEqual(ui.calls(), [['updateSession', 'plain', { title: 'Weekly audit' }]]);
+  assert.equal(ui.renameOpen(), false);
+
+  await ui.pick(0, 'chat.rename');
+  await ui.act(ui.save().onClick);
+  assert.equal(ui.renameOpen(), false, 'an unchanged title closes the dialog');
+  assert.equal(ui.calls().length, 1, 'and sends nothing');
+});
+
+test('a rename the server refuses keeps the dialog and what was typed', async () => {
+  const ui = await chatScreen(SESSIONS, { fail: 'not your conversation' });
+  await ui.pick(1, 'chat.rename');
+  await ui.type('Weekly audit');
+  await ui.act(ui.save().onClick);
+  assert.equal(ui.renameOpen(), true);
+  assert.equal(ui.title(), 'Weekly audit');
+  assert.equal(ui.save().disabled, false, 'it can be tried again');
+  assert.deepEqual(ui.toasts, ['error common.failed not your conversation']);
+});
+
+test('deleting from the menu asks first', async () => {
+  const ui = await chatScreen(SESSIONS);
+  await ui.pick(1, 'action.delete');
+  assert.equal(ui.confirm().open, true);
+  assert.deepEqual(ui.calls(), [], 'nothing is deleted before the confirmation');
+  await ui.act(ui.confirm().onConfirm);
+  assert.deepEqual(ui.calls(), [['deleteSession', 'plain']]);
 });
