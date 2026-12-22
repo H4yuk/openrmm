@@ -276,6 +276,7 @@ test('user creation validation helpers mirror backend password and email rules',
     'Ops <ops@example.test>', 'ops@example.test\r\nBcc: attacker@evil.test',
     'ops @example.test', '.ops@example.com', 'ops.@example.com', 'ops..a@example.com',
     'ops@.example.com', 'ops@example.com.', 'ops@example..com',
+    'ops@example.com:443', 'ops@example.com:', 'ops:a@example.com', 'ops@[example.com]', 'ops\\a@example.com',
     'a'.repeat(65) + '@example.com', 'a@' + 'b'.repeat(250) + '.com',
   ]) {
     assert.equal(emailProblem(bad), 'users.invalidEmail', `expected invalid email: ${JSON.stringify(bad)}`);

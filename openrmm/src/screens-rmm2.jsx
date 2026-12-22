@@ -2239,11 +2239,13 @@ function passwordProblem(pw, username = '') {
   return '';
 }
 // Mirrors validEmail in internal/api/api_notifications.go (deliberately shallow;
-// also requires a dot in the domain to catch typos such as missing TLDs).
+// also requires a dot in the domain to catch typos such as missing TLDs). The
+// characters refused below are ones mail.ParseAddress does not take in a bare
+// address, so one pasted with a port (ops@example.com:443) is caught here.
 function emailProblem(raw) {
   const v = (raw || '').trim();
   if (!v) return '';
-  if (v.length > 254 || /[\s<>,;"()]/.test(v)) return t('users.invalidEmail');
+  if (v.length > 254 || /[\s<>()[\]:;,\\"]/.test(v)) return t('users.invalidEmail');
   const parts = v.split('@');
   if (parts.length !== 2) return t('users.invalidEmail');
   const [local, domain] = parts;
