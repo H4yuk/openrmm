@@ -252,6 +252,9 @@ test('user creation validation helpers mirror backend password and email rules',
   assert.equal(passwordProblem('Žlowercase123!'), '');
   assert.equal(passwordProblem('Дlowercase123!'), '');
   assert.equal(passwordProblem('NoSymbolHere12'), 'pw.symbol');
+  assert.equal(passwordProblem('NoSymbolHere²'), '', 'superscripts are symbols to the server');
+  assert.equal(passwordProblem('NoSymbolHere\u0085'), 'pw.symbol', 'every space the server knows is not a symbol');
+  assert.equal(passwordProblem('NoSymbolHere٣'), 'pw.symbol', 'digits of any script are not symbols');
   assert.equal(passwordProblem('Tech@Company1', 'tech@company1'), 'pw.notUsername');
   assert.equal(passwordProblem('Tech@Company1', 'other@company1'), '');
   assert.equal(passwordProblem('StrongPass!12'), '');

@@ -2218,21 +2218,24 @@ function NotificationsCard() {
 function isCommonPassword(pw) {
   return ['passwordpassword', '123456789012', 'qwertyuiop12'].includes((pw || '').toLowerCase());
 }
+// A symbol is anything that is not a letter, a digit or a space — defined by
+// exclusion so accented and non-Latin keyboards are accepted. The classes match
+// Go's IsLetter, IsDigit and IsSpace: \p{N} would also leave out ² and ³, which
+// the server counts as symbols.
+function hasPasswordSymbol(pw) { return /[^\p{L}\p{Nd}\p{White_Space}]/u.test(pw); }
 function passwordChecks(pw) {
   const value = pw || '';
   return [
     { key: 'min', label: t('pw.min'), ok: [...value].length >= 12 },
     { key: 'upper', label: t('pw.reqUpper'), ok: /\p{Lu}/u.test(value) },
-    // A symbol is anything that is not a letter, a digit or a space — defined by
-    // exclusion so accented and non-Latin keyboards are accepted.
-    { key: 'symbol', label: t('pw.reqSymbol'), ok: /[^\p{L}\p{N}\s]/u.test(value) },
+    { key: 'symbol', label: t('pw.reqSymbol'), ok: hasPasswordSymbol(value) },
   ];
 }
 function passwordProblem(pw, username = '') {
   if (!pw) return t('pw.enter');
   if ([...pw].length < 12) return t('pw.min');
   if (!/\p{Lu}/u.test(pw)) return t('pw.upper');
-  if (!/[^\p{L}\p{N}\s]/u.test(pw)) return t('pw.symbol');
+  if (!hasPasswordSymbol(pw)) return t('pw.symbol');
   const lower = pw.toLowerCase();
   if (username && lower === username.toLowerCase()) return t('pw.notUsername');
   if (isCommonPassword(pw)) return t('pw.common');
