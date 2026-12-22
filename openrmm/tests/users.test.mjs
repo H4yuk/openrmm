@@ -218,6 +218,67 @@ test('ColumnPicker flips to left-0 when near the left edge of main', async () =>
   assert.match(picker, /max-w-\[calc\(100vw-2rem\)\]/);
 });
 
+// Dropdown and ColumnPicker run outside the browser: the hooks are stubs, and
+// the trigger and <main> report the positions each case gives them. Returns the
+// open menu's element.
+async function openMenu(name, { trigger, main, innerWidth = 1280, props = {} }) {
+  const [file, next] = name === 'Dropdown' ? ['screens-core.jsx', 'MenuItem'] : ['screens-reports.jsx', 'ReportsScreen'];
+  const source = await readFile(path.join(root, 'src', file), 'utf8');
+  const from = name === 'Dropdown' ? 'const DROPDOWN_GAP' : 'function ColumnPicker(';
+  const code = source.slice(source.indexOf(from), source.indexOf(`function ${next}(`));
+  assert.ok(code.includes(`function ${name}(`), `could not locate ${name}`);
+  const states = [];
+  let cursor = 0;
+  const element = { getBoundingClientRect: () => ({ top: 100, bottom: 136, ...trigger }),
+    closest: (selector) => (selector === 'main' && main ? { getBoundingClientRect: () => main } : null) };
+  const sandbox = {
+    React: { createElement: (type, p, ...children) => ({ type, props: p || {}, children: children.flat() }) },
+    useState: (initial) => { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; },
+    useRef: () => ({ current: element }),
+    useEffect() {},
+    window: { innerWidth, innerHeight: 800 },
+    Button: 'Button', Icon: 'Icon', t: (key) => key, colLabel: (c) => c.key,
+    cx: (...parts) => parts.filter(Boolean).join(' '),
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(transformSync(code, { loader: 'jsx' }).code, sandbox, { filename: file });
+  const render = () => { cursor = 0; return sandbox[name](props); };
+  render().children[0].props.onClick();
+  const menu = render().children[1];
+  assert.ok(menu, `${name} did not open`);
+  return menu;
+}
+
+// <main> starts at 232, after the sidebar, and scrolls, so it cuts off a menu
+// that reaches past its edges.
+const MAIN = { left: 232, right: 780 };
+
+test('a drop-down menu lines up with the side of its trigger that has room', async () => {
+  const side = async (trigger, props, main = MAIN, innerWidth = 780) => {
+    const { style } = (await openMenu('Dropdown', { trigger, main, innerWidth, props: { width: 'w-52', ...props } })).props;
+    assert.ok((style.left === undefined) !== (style.right === undefined), 'the menu is anchored on exactly one side');
+    return style.left === undefined ? { right: style.right } : { left: style.left };
+  };
+  // w-52 is 208px. Lined up with the trigger's right edge it would start at 92.
+  assert.deepEqual(await side({ left: 260, right: 300 }, { align: 'right' }), { left: 260 });
+  assert.deepEqual(await side({ left: 700, right: 740 }, { align: 'right' }), { right: 40 }, 'it keeps the side it prefers when it fits');
+  assert.deepEqual(await side({ left: 700, right: 740 }, { align: 'left' }), { right: 40 });
+  assert.deepEqual(await side({ left: 260, right: 300 }, { align: 'left' }), { left: 260 });
+  // Room is measured inside <main>, not the window: 300 - 16 would fit.
+  assert.deepEqual(await side({ left: 400, right: 440 }, { align: 'right', width: 'w-64' }), { left: 400 });
+  // Outside <main> (the top bar) only the window limits it.
+  assert.deepEqual(await side({ left: 400, right: 440 }, { align: 'right', width: 'w-64' }, null), { right: 340 });
+});
+
+test('the Columns menu opens inside main on a narrow window', async () => {
+  const classes = async (trigger) => (await openMenu('ColumnPicker', { trigger, main: MAIN, innerWidth: 780,
+    props: { columns: [{ key: 'hostname' }], hidden: [], onToggle() {} } })).props.className.split(/\s+/);
+  const wrapped = await classes({ left: 267, right: 430 });
+  assert.ok(wrapped.includes('left-0') && !wrapped.includes('right-0'), 'near the sidebar it opens to the right');
+  const usual = await classes({ left: 600, right: 763 });
+  assert.ok(usual.includes('right-0') && !usual.includes('left-0'), 'at the end of the bar it opens to the left');
+});
+
 // The dialog and the state that drives it have to live in the same component;
 // this is the specific pairing the leak check above generalizes.
 test('the user disable confirmation lives in the panel that owns its state', async () => {
