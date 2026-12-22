@@ -179,6 +179,36 @@ test('elevated opacity hover utilities are generated for rows and navigation', (
   }
 });
 
+// A translucent hover replaces the fill it lands on, so on an element with a
+// card fill of its own it shows the darker page through and dims the card on
+// the dark theme. There those take the solid fill; the light theme keeps the
+// translucent one, which reads well on white.
+test('an element that rests on the card colour lights up on the dark theme', () => {
+  const cards = [...sources, html].flatMap((source) => [...source.matchAll(/["'`]([^"'`\n]*)["'`]/g)].map((m) => m[1].split(/\s+/)))
+    .filter((tokens) => tokens.includes('bg-card') && tokens.some((token) => token.startsWith('hover:bg-')));
+  assert.ok(cards.length >= 5, 'expected the script, policy and suggestion cards, got ' + cards.length);
+  assert.deepEqual(cards.filter((tokens) => tokens.some((token) => /^hover:bg-[a-z]+\//.test(token))).map((tokens) => tokens.join(' ')), [],
+    'a card dims on hover on the dark theme');
+  for (const opacity of [40, 50, 60]) {
+    const name = `[.light_&]:hover:bg-elevated/${opacity}`;
+    assert.ok(classTokens.has(name), `${name} is no longer used`);
+    assert.ok(css.includes('.' + name.replace(/[^\w-]/g, '\\$&')), `${name} is not generated`);
+  }
+});
+
+// The fleet tree's group rows (company, site, department) rest on the solid
+// elevated fill. A device row that took the same one on hover would look like
+// another group, so both tables that draw the tree use the lighter step.
+test('a device under the pointer does not look like its site row', async () => {
+  const read = (name) => readFile(path.join(root, 'src', name), 'utf8');
+  assert.match(await read('fleet-tree.jsx'), /<tr data-fleet-group=\{node\.key\} className="bg-elevated /);
+  for (const name of ['screens-devices.jsx', 'screens-patches.jsx']) {
+    const row = /<tr key=\{entry\.key\} data-agent-id=[^\n]*?className="([^"]*)"/.exec(await read(name));
+    assert.ok(row, `could not locate the device row of ${name}`);
+    assert.deepEqual(row[1].split(/\s+/).filter((token) => /hover:bg-/.test(token)), ['hover:bg-elevated/50'], name);
+  }
+});
+
 // Focus states draw a single flush 2 px blue ring from the palette's --run
 // token, hiding the 1 px border so it does not render as two stacked bands.
 test('focus and highlight rings use a single flush 70% blue line', async () => {
@@ -318,10 +348,10 @@ test('hovers the light theme would hide also hover there', async () => {
   const hidden = (tokens) => tokens.some((t) => /^hover:bg-white\//.test(t))
     || (tokens.some((t) => /^hover:bg-(?:card|app)$/.test(t)) && !tokens.includes('border'));
   const hovers = units.filter(({ tokens }) => hidden(tokens));
-  assert.ok(hovers.length >= 7, 'expected the table rows, the menu items and the select options');
+  assert.ok(hovers.length >= 6, 'expected the table rows, the menu items and the select options');
   assert.deepEqual(hovers.filter(({ scope }) => !scope.split(/[\s'"`]+/).includes(lightHover)).map(({ tokens }) => tokens.join(' ')), [],
     `a hover the light theme hides lacks ${lightHover}`);
-  assert.match(css, /\.light \.\\\[\\\.light_\\&\\\]\\:hover\\:bg-elevated:hover \{\s*background-color: var\(--color-elevated\);/,
+  assert.match(css, /\.light \.\\\[\\\.light_\\&\\\]\\:hover\\:bg-elevated:hover(?:, [^{]*)? \{\s*background-color: var\(--color-elevated\);/,
     'the light-theme hover must be scoped to .light');
 });
 

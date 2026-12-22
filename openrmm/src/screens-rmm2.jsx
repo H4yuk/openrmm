@@ -47,7 +47,7 @@ function ScriptsScreen() {
       )}
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {paged.items.map((s) => (
-          <button key={s.id} onClick={() => setEditing(s)} className="text-left rounded-2xl border border-line bg-card hover:border-line2 hover:bg-elevated/40 transition p-4 group">
+          <button key={s.id} onClick={() => setEditing(s)} className="text-left rounded-2xl border border-line bg-card hover:border-line2 hover:bg-elevated [.light_&]:hover:bg-elevated/40 transition p-4 group">
             <div className="flex items-start justify-between gap-2 mb-2">
               <div className="h-9 w-9 rounded-xl bg-raised border border-line flex items-center justify-center text-muted"><Icon name="script" size={17} /></div>
               <span className="rounded-md bg-raised border border-line text-[10.5px] text-muted px-1.5 py-0.5 mono">{s.shell}</span>
@@ -716,7 +716,7 @@ function PolicyCard({ policy, onClick }) {
   const tasksQ = useQuery([policy.id, 'pt'], () => can('tasks.view') ? api.listTasks({ policy_id: policy.id }) : Promise.resolve({ tasks: [] }), { invalidateOn: ['tasks'] });
   const asgQ = useQuery([policy.id, 'pa'], () => api.listAssignments(policy.id), { invalidateOn: ['policies'] });
   return (
-    <button onClick={onClick} className="text-left rounded-2xl border border-line bg-card hover:border-line2 hover:bg-elevated/40 transition p-4 group">
+    <button onClick={onClick} className="text-left rounded-2xl border border-line bg-card hover:border-line2 hover:bg-elevated [.light_&]:hover:bg-elevated/40 transition p-4 group">
       <div className="flex items-center gap-2.5 mb-2"><div className="h-9 w-9 rounded-xl bg-brandsoft border border-brand/25 flex items-center justify-center text-brandhi"><Icon name="policy" size={17} /></div><div><div className="text-[14px] font-semibold text-ink group-hover:text-brandhi transition-colors">{policy.name}</div><div className="mt-1 flex flex-wrap gap-1.5">{!policy.enabled && <PolicyOffBadge />}{awaitingReview(policy) && <ProposalBadge />}</div></div></div>
       <div className="text-[12px] text-muted line-clamp-2 leading-snug min-h-[32px]">{policy.description || t('pol.noDescription')}</div>
       <div className="flex items-center gap-3 mt-3 text-[11.5px] text-faint">
