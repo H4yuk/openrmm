@@ -112,6 +112,12 @@ function renderRich(text) {
   });
 }
 
+// Mirrors normalizeChatTitle in internal/api/api.go, which trims the title and
+// counts code points. An input's maxLength counts UTF-16 units instead, two for
+// most emoji, and would stop such a title at half the length the server accepts.
+const CHAT_TITLE_MAX = 120;
+function chatTitleLength(title) { return [...(title || '').trim()].length; }
+
 function ChatScreen({ navigate }) {
   const sessionsQ = useQuery(['chat-sessions'], () => api.listSessions(), { invalidateOn: ['chat'] });
   const [active, setActive] = useState(null);
@@ -120,6 +126,8 @@ function ChatScreen({ navigate }) {
   const [confirmDel, setConfirmDel] = useState(null);
   const [renaming, setRenaming] = useState(null); // { id, title, current }
   const [renameBusy, setRenameBusy] = useState(false);
+  const renameLength = chatTitleLength(renaming?.title);
+  const renameTooLong = renameLength > CHAT_TITLE_MAX;
   const [sessionsOpen, setSessionsOpen] = useState(false);
 
   // initialize selection + handle dashboard "ask the AI" handoff
@@ -152,7 +160,7 @@ function ChatScreen({ navigate }) {
   const saveRename = async () => {
     if (!renaming || renameBusy) return;
     const title = renaming.title.trim();
-    if (!title) return;
+    if (!title || renameTooLong) return;
     if (title === renaming.current) { setRenaming(null); return; }
     setRenameBusy(true);
     try {
@@ -207,14 +215,16 @@ function ChatScreen({ navigate }) {
         <div className="p-5">
           <div className="text-[15px] font-semibold text-ink mb-4">{t('chat.renameTitle')}</div>
           <Field label={t('chat.titleLabel')}>
-            <Input value={renaming?.title || ''} maxLength={120} autoFocus
+            <Input value={renaming?.title || ''} autoFocus
+              aria-invalid={renameTooLong} aria-describedby={renameTooLong ? 'chat-rename-length' : undefined}
               onFocus={(e) => e.target.select()}
               onChange={(e) => setRenaming((prev) => (prev ? { ...prev, title: e.target.value } : prev))}
               onKeyDown={(e) => { if (e.key === 'Enter') saveRename(); }} />
+            {renameTooLong && <div id="chat-rename-length" role="alert" className="mt-1 text-right text-[11.5px] tabular text-bad">{renameLength}/{CHAT_TITLE_MAX}</div>}
           </Field>
           <div className="flex justify-end gap-2 mt-5">
             <Button variant="ghost" onClick={() => setRenaming(null)} disabled={renameBusy}>{t('action.cancel')}</Button>
-            <Button variant="primary" loading={renameBusy} onClick={saveRename} disabled={!renaming?.title?.trim() || renameBusy}>{t('action.save')}</Button>
+            <Button variant="primary" loading={renameBusy} onClick={saveRename} disabled={!renameLength || renameTooLong || renameBusy}>{t('action.save')}</Button>
           </div>
         </div>
       </Modal>
