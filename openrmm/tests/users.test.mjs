@@ -271,11 +271,13 @@ test('user creation validation helpers mirror backend password and email rules',
   ]);
   assert.deepEqual(JSON.parse(JSON.stringify(passwordChecks('StrongPass!12').map((r) => r.ok))), [true, true, true]);
 
-  for (const ok of ['', '   ', 'ops@example.test', 'ops+alerts@example.test', '  ops@company.com.br  ']) {
+  for (const ok of ['', '   ', 'ops@example.test', 'ops+alerts@example.test', '  ops@company.com.br  ',
+    // An internal mail server's name has no dot, and the server takes it.
+    'admin@mailserver', 'ops@localhost']) {
     assert.equal(emailProblem(ok), '', `expected valid/optional email: ${JSON.stringify(ok)}`);
   }
   for (const bad of [
-    'ops', 'ops@', '@example.com', 'ops@company', 'ops@a@example.test',
+    'ops', 'ops@', '@example.com', 'ops@a@example.test',
     'Ops <ops@example.test>', 'ops@example.test\r\nBcc: attacker@evil.test',
     'ops @example.test', '.ops@example.com', 'ops.@example.com', 'ops..a@example.com',
     'ops@.example.com', 'ops@example.com.', 'ops@example..com',

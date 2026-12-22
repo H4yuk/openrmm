@@ -2241,10 +2241,11 @@ function passwordProblem(pw, username = '') {
   if (isCommonPassword(pw)) return t('pw.common');
   return '';
 }
-// Mirrors validEmail in internal/api/api_notifications.go (deliberately shallow;
-// also requires a dot in the domain to catch typos such as missing TLDs). The
-// characters refused below are ones mail.ParseAddress does not take in a bare
-// address, so one pasted with a port (ops@example.com:443) is caught here.
+// Mirrors validEmail in internal/api/api_notifications.go (deliberately shallow).
+// A domain without a dot passes, as it does there: a self-hosted install may use
+// an internal mail server (admin@mailserver). The characters refused below are
+// ones mail.ParseAddress does not take in a bare address, so one pasted with a
+// port (ops@example.com:443) is caught here.
 function emailProblem(raw) {
   const v = (raw || '').trim();
   if (!v) return '';
@@ -2253,7 +2254,7 @@ function emailProblem(raw) {
   if (parts.length !== 2) return t('users.invalidEmail');
   const [local, domain] = parts;
   if (!local || local.length > 64 || local.startsWith('.') || local.endsWith('.') || local.includes('..')) return t('users.invalidEmail');
-  if (!domain || domain.startsWith('.') || domain.endsWith('.') || domain.includes('..') || !domain.includes('.')) return t('users.invalidEmail');
+  if (!domain || domain.startsWith('.') || domain.endsWith('.') || domain.includes('..')) return t('users.invalidEmail');
   return '';
 }
 
@@ -2359,7 +2360,7 @@ function UsersPanel({ canAdmin }) {
   // is checked as on the create form: blank turns their email off, anything
   // else must look like an address that no other user already has. The address
   // they already have is left alone, even one the stricter console check would
-  // refuse (a domain without a dot, which the server accepts).
+  // refuse (an address literal, ana@[192.0.2.1], which the server accepts).
   const editEmailValue = (editEmail?.value || '').trim();
   const editEmailChanged = !!editEmail && editEmailValue.toLowerCase() !== (editEmail.user?.email || '').toLowerCase();
   const editEmailTaken = editEmailChanged && !!editEmailValue && users.some((u) => u.id !== editEmail.user.id && (u.email || '').toLowerCase() === editEmailValue.toLowerCase());
