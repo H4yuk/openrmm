@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"log"
 	"net"
 	"net/http"
@@ -2384,8 +2385,21 @@ func (s *Server) createChatSession(w http.ResponseWriter, r *http.Request) {
 	var in struct {
 		Title string `json:"title"`
 	}
-	_ = decode(r, &in)
-	sess, err := s.store.CreateChatSession(r.Context(), in.Title, actorOf(r))
+	if err := decode(r, &in); err != nil && !errors.Is(err, io.EOF) {
+		writeErr(w, http.StatusBadRequest, "invalid chat session")
+		return
+	}
+	// New chats can start without a title. The first message names them.
+	title := strings.TrimSpace(in.Title)
+	if title != "" {
+		var err error
+		title, err = normalizeChatTitle(title)
+		if err != nil {
+			writeErr(w, http.StatusBadRequest, err.Error())
+			return
+		}
+	}
+	sess, err := s.store.CreateChatSession(r.Context(), title, actorOf(r))
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, err.Error())
 		return

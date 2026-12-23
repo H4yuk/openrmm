@@ -31,6 +31,30 @@ func TestNormalizeChatTitle(t *testing.T) {
 	}
 }
 
+func TestCreateChatSessionTitle(t *testing.T) {
+	f := newUsersFixture(t)
+	const path = "/api/chat/sessions"
+	limit := strings.Repeat("🌍", 120)
+	for _, tc := range []struct{ body, want string }{
+		{"", "New chat"},
+		{`{}`, "New chat"},
+		{`{"title":""}`, "New chat"},
+		{`{"title":"  "}`, "New chat"},
+		{`{"title":"  ` + limit + `  "}`, limit},
+	} {
+		rec := f.do(http.MethodPost, path, tc.body)
+		var got models.ChatSession
+		if rec.Code != http.StatusCreated || json.Unmarshal(rec.Body.Bytes(), &got) != nil || got.Title != tc.want {
+			t.Errorf("create with %.30q: status %d, title %.30q, want %.30q", tc.body, rec.Code, got.Title, tc.want)
+		}
+	}
+	for _, body := range []string{`{"title":"` + limit + `x"}`, `{"title":"a\u0000b"}`, `{"title":42}`, `{"title":`} {
+		if rec := f.do(http.MethodPost, path, body); rec.Code != http.StatusBadRequest {
+			t.Errorf("create with %.30q: status %d, want 400", body, rec.Code)
+		}
+	}
+}
+
 func TestUpdateChatSession(t *testing.T) {
 	f := newUsersFixture(t)
 	ctx := context.Background()

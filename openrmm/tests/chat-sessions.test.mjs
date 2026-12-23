@@ -78,7 +78,8 @@ async function chatScreen(sessions, { fail } = {}) {
   const sandbox = {
     React: { createElement: (type, props, ...children) => ({ type, props: props || {}, children: children.flat(Infinity) }) },
     useState: (initial) => { const i = cursor++; if (!(i in states)) states[i] = initial; return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }]; },
-    useEffect() {},
+    useEffect(init) { init(); },
+    sessionStorage: { getItem: () => null },
     useQuery: () => ({ data: { sessions } }),
     useToast: () => ({ success: toast('success'), info: toast('info'), error: toast('error') }),
     api: new Proxy({}, { get: (_, name) => async (...args) => { calls.push([name, ...args]); if (fail) throw new Error(fail); return {}; } }),
@@ -93,9 +94,11 @@ async function chatScreen(sessions, { fail } = {}) {
   // Enter starts the save without returning its promise, so let it settle.
   const act = async (handler, ...args) => { await handler(...args); await new Promise(setImmediate); render(); };
   render();
+  render(); // Apply the initial selection made by the effect.
   const menu = (index) => walk(tree, (n) => n.type === 'Dropdown')[index];
   return {
     calls: () => JSON.parse(JSON.stringify(calls)), toasts,
+    active: () => find('ChatThread')?.props.sessionId,
     labels: (index) => walk(menu(index), (n) => n.type === 'MenuItem').map((n) => n.children[0]),
     pick: (index, label) => act(find('MenuItem', label, menu(index)).props.onClick),
     renameOpen: () => find('Modal').props.open,
@@ -111,6 +114,12 @@ const SESSIONS = [
   { id: 'pinned', title: 'Patch night', pinned_at: '2026-01-02T00:00:00Z', created_at: '2026-01-01T00:00:00Z' },
   { id: 'plain', title: 'Disk alerts', created_at: '2026-01-03T00:00:00Z' },
 ];
+
+test('chat opens the first pinned conversation even when a newer one exists', async () => {
+  const ui = await chatScreen(SESSIONS);
+  assert.equal(ui.active(), 'pinned');
+  assert.equal((await chatScreen([])).active(), undefined);
+});
 
 test('the conversation menu pins and unpins the conversation it was opened on', async () => {
   const ui = await chatScreen(SESSIONS);
