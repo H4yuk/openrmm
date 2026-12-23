@@ -9,6 +9,13 @@ const ui = await src('ui.jsx');
 const csvCode = ui.slice(ui.indexOf('const CSV_FORMULA_PREFIX'), ui.indexOf('// downloadText saves'));
 const { code } = transformSync(await src('screens-reports.jsx'), { loader: 'jsx' });
 
+const find = (n, fn, out = []) => {
+  if (!n || typeof n !== 'object') return out;
+  if (fn(n)) out.push(n);
+  (n.children || []).flat(Infinity).forEach((c) => find(c, fn, out));
+  return out;
+};
+
 // Run the real query hook so a tab change can happen between responses.
 const queryCode = ui.slice(ui.indexOf('function useQuery('), ui.indexOf('function useMutation('));
 function reports(rows, hidden = {}) {
@@ -43,12 +50,6 @@ function reports(rows, hidden = {}) {
   vm.createContext(sandbox);
   vm.runInContext(queryCode + csvCode + code, sandbox);
   let tree, effects;
-  const find = (n, fn, out = []) => {
-    if (!n || typeof n !== 'object') return out;
-    if (fn(n)) out.push(n);
-    (n.children || []).flat(Infinity).forEach((c) => find(c, fn, out));
-    return out;
-  };
   const render = () => {
     cursor = 0;
     effects = [];
@@ -203,4 +204,66 @@ test('an empty column selection still allows retrying a failed request', async (
   await screen.settle();
   assert.equal(screen.first('EmptyState').msg, 'rep.chooseColumns');
   assert.equal(screen.download().disabled, true);
+});
+
+test('a late response for the previous report does not replace the current one', async () => {
+  const screen = reports([{ name: 'App', manufacturer: 'Publisher' }]);
+  await screen.settle();
+  let late;
+  screen.api.reportHardware = () => new Promise((resolve) => { late = resolve; });
+  screen.first('Tabs').onChange('hardware');
+  screen.render();
+  screen.first('Tabs').onChange('software');
+  screen.render();
+  await screen.settle();
+  late({ rows: [{ hostname: 'LATE-HARDWARE', name: 'LATE-HARDWARE' }] });
+  await screen.settle();
+  screen.download().onClick();
+  assert.equal(screen.downloads.length, 1);
+  assert.match(screen.downloads[0][0], /^report-software-/);
+  assert.match(screen.downloads[0][1], /App,Publisher/);
+  assert.doesNotMatch(screen.downloads[0][1], /LATE-HARDWARE/);
+});
+
+// The Columns menu on its own, opened, with the given columns hidden.
+function columnsMenu(hidden, props) {
+  const start = code.indexOf('function ColumnPicker(');
+  const states = [], toggled = [];
+  let cursor = 0, focused = 0;
+  const useState = (initial) => {
+    const i = cursor++;
+    if (!(i in states)) states[i] = initial;
+    return [states[i], (v) => { states[i] = typeof v === 'function' ? v(states[i]) : v; }];
+  };
+  const trigger = { focus: () => { focused++; } };
+  const box = { getBoundingClientRect: () => ({ left: 900, right: 1000 }), closest: () => null, querySelector: () => trigger };
+  const sandbox = {
+    React: { createElement: (type, p, ...children) => ({ type, props: p || {}, children }) },
+    useState, useRef: () => useState({ current: box })[0], useEffect() {},
+    Button: 'Button', Icon: 'Icon', window: { innerWidth: 1280 }, t: (k) => k, cx: (...v) => v.filter(Boolean).join(' '), colLabel: (c) => c.key,
+  };
+  vm.createContext(sandbox);
+  vm.runInContext(code.slice(start, code.indexOf('\nfunction ', start)), sandbox);
+  const render = () => { cursor = 0; return sandbox.ColumnPicker({ columns: [{ key: 'a' }, { key: 'b' }], hidden, onToggle: (key) => toggled.push(key), ...props }); };
+  const columns = () => find(render(), (n) => n.type === 'button');
+  find(render(), (n) => n.type === 'Button')[0].props.onClick();
+  return { columns, toggled, focused: () => focused };
+}
+
+test('hiding the last column closes the Columns menu and returns the focus to its button', () => {
+  const last = columnsMenu(['a'], { closeWhenEmpty: true });
+  assert.deepEqual(last.columns().map((c) => c.props['aria-pressed']), [false, true]);
+  last.columns()[1].props.onClick();
+  assert.deepEqual(last.toggled, ['b']);
+  assert.equal(last.columns().length, 0, 'the menu closed');
+  assert.equal(last.focused(), 1);
+
+  // It stays open while a column is left, when one is shown again, and in the
+  // Devices grid, which does not ask for this.
+  for (const [hidden, props, click] of [[[], { closeWhenEmpty: true }, 1], [['a'], { closeWhenEmpty: true }, 0], [['a'], {}, 1]]) {
+    const menu = columnsMenu(hidden, props);
+    menu.columns()[click].props.onClick();
+    assert.equal(menu.columns().length, 2);
+    assert.equal(menu.focused(), 0);
+  }
 });
