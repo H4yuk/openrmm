@@ -133,6 +133,13 @@ tag.
   scheduled tasks using it will have nothing to run, and a delete the server
   refuses shows why instead of doing nothing
   ([#416](https://github.com/openrmm-project/openrmm/pull/416)).
+- **Fewer unnecessary restarts after macOS updates.** Every successful install,
+  even a Safari update, used to mark the Mac as needing a restart. The agent
+  now checks the update list and installer messages. If the list command fails,
+  the agent still requests a restart after a successful install. Updates run
+  separately so a failure leaves earlier results intact. Updates that need
+  a shutdown appear as **Failed** with instructions to finish them manually
+  ([#401](https://github.com/openrmm-project/openrmm/issues/401)).
 
 ## [0.14.2] - 2026-12-16
 
